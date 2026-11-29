@@ -1,10 +1,11 @@
-
 package cz.ddt.fuelingmanagementtool.feature.fuel_record
 
 import android.content.res.Configuration
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
@@ -12,11 +13,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import cz.ddt.fuelingmanagementtool.ui.icons.AppIcons
 import cz.ddt.fuelingmanagementtool.ui.theme.FuelingManagementToolTheme
-import androidx.compose.material.icons.filled.Delete
 
 data class FuelRecordUi(
     val id: Long,
@@ -27,12 +30,13 @@ data class FuelRecordUi(
 
 @Composable
 fun FuelRecordListScreen(
+    vehicleName: String = "",
     records: List<FuelRecordUi> = emptyList(),
+    onNavigateBack: () -> Unit = {},
     onTakePhoto: () -> Unit = {},
     onManualEntry: () -> Unit = {},
     onDeleteRecord: (Long) -> Unit = {},
     onRecordClick: (Long) -> Unit = {}
-
 ) {
     var recordToDelete by remember {
         mutableStateOf<FuelRecordUi?>(null)
@@ -43,11 +47,13 @@ fun FuelRecordListScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
             Box {
                 FloatingActionButton(
                     onClick = { showAddMenu = true },
-                    containerColor = MaterialTheme.colorScheme.primary
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 ) {
                     Text(
                         text = "+",
@@ -83,31 +89,71 @@ fun FuelRecordListScreen(
                 .padding(innerPadding)
                 .padding(horizontal = 16.dp)
         ) {
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClick = onNavigateBack)
+                    .padding(vertical = 6.dp)
+                    .padding(end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = AppIcons.ArrowBack,
+                    contentDescription = "Zpět na Moje vozidla",
+                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.onBackground
+                )
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Text(
+                    text = "Moje vozidlo",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
 
             Text(
                 text = "Moje tankování",
                 style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            if (vehicleName.isNotBlank()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = vehicleName,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Text(
+                text = "Poslední záznamy",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
 
             if (records.isEmpty()) {
-                Box(
+                EmptyFuelRecordsState(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "Zatím žádná tankování",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                        .weight(1f)
+                )
             } else {
                 LazyColumn(
+                    modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(bottom = 88.dp)
                 ) {
@@ -134,6 +180,51 @@ fun FuelRecordListScreen(
                 recordToDelete = null
             },
             onDismiss = { recordToDelete = null }
+        )
+    }
+}
+
+@Composable
+private fun EmptyFuelRecordsState(
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.padding(horizontal = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Surface(
+            modifier = Modifier.size(72.dp),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.primary
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = AppIcons.LocalGasStation,
+                    contentDescription = null,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = "Zatím žádná tankování",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Text(
+            text = "Klepni na + a zaznamenej své první tankování.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
         )
     }
 }
@@ -213,7 +304,10 @@ private fun FuelRecordListLightPreview() {
         darkTheme = false,
         dynamicColor = false
     ) {
-        FuelRecordListScreen(records = previewRecords)
+        FuelRecordListScreen(
+            vehicleName = "Škoda Octavia",
+            records = previewRecords
+        )
     }
 }
 
@@ -228,17 +322,39 @@ private fun FuelRecordListDarkPreview() {
         darkTheme = true,
         dynamicColor = false
     ) {
-        FuelRecordListScreen(records = previewRecords)
+        FuelRecordListScreen(
+            vehicleName = "Škoda Octavia",
+            records = previewRecords
+        )
     }
 }
 
 @Preview(
-    name = "Prázdná historie tankování",
-    showBackground = true
+    name = "Prázdná historie tankování – světlý režim",
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_NO
 )
 @Composable
-private fun FuelRecordListEmptyPreview() {
-    FuelingManagementToolTheme(dynamicColor = false) {
-        FuelRecordListScreen()
+private fun FuelRecordListEmptyLightPreview() {
+    FuelingManagementToolTheme(
+        darkTheme = false,
+        dynamicColor = false
+    ) {
+        FuelRecordListScreen(vehicleName = "Škoda Octavia")
+    }
+}
+
+@Preview(
+    name = "Prázdná historie tankování – tmavý režim",
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Composable
+private fun FuelRecordListEmptyDarkPreview() {
+    FuelingManagementToolTheme(
+        darkTheme = true,
+        dynamicColor = false
+    ) {
+        FuelRecordListScreen(vehicleName = "Škoda Octavia")
     }
 }
