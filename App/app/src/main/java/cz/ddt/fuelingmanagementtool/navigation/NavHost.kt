@@ -319,12 +319,17 @@ fun AppNavigation() {
         // 5. Historie tankování
         composable(Screen.FuelRecordList.route) { backStackEntry ->
             val vehicleId = backStackEntry.arguments?.getString("vehicleId")?.toLongOrNull()
+            val vehicleName = vehicles.find { it.id == vehicleId }?.name ?: "Vozidlo"
             FuelRecordListScreen(
+                vehicleName = vehicleName,
                 records = fuelRecords.filter { record ->
                     savedRecords.any { savedRecord ->
                         savedRecord.id == record.id &&
                                 savedRecord.vehicleId == vehicleId
                     }
+                },
+                onNavigateBack = {
+                    navController.popBackStack()
                 },
                 onTakePhoto = {
                     if (vehicleId != null) {
