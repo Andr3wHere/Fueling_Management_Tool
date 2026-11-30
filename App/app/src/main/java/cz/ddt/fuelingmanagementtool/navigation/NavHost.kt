@@ -16,6 +16,7 @@ import cz.ddt.fuelingmanagementtool.feature.vehicle.VehicleListScreen
 import cz.ddt.fuelingmanagementtool.feature.vehicle.VehicleViewModel
 
 import cz.ddt.fuelingmanagementtool.feature.fuel_record.EditFuelRecordScreen
+import cz.ddt.fuelingmanagementtool.feature.fuel_record.FuelRecordFormMode
 import cz.ddt.fuelingmanagementtool.feature.fuel_record.FuelRecordListScreen
 import cz.ddt.fuelingmanagementtool.feature.fuel_record.FuelRecordUi
 import cz.ddt.fuelingmanagementtool.feature.fuel_record.FuelRecordViewModel
@@ -33,6 +34,7 @@ import androidx.compose.runtime.produceState
 import cz.ddt.fuelingmanagementtool.data.local.entity.FuelRecordEntity
 import kotlinx.coroutines.CancellationException
 import cz.ddt.fuelingmanagementtool.feature.vehicle.VehicleSaveStatus
+import cz.ddt.fuelingmanagementtool.feature.vehicle.sortVehiclesByLastFueling
 
 
 sealed class Screen(val route: String) {
@@ -112,14 +114,16 @@ fun AppNavigation() {
 
         // 1. Seznam vozidel
         composable(Screen.VehicleList.route) {
+            val lastFuelingDates = savedRecords
+                .mapNotNull { record ->
+                    record.vehicleId?.let { vehicleId -> vehicleId to record.date }
+                }
+                .groupBy(keySelector = { it.first }, valueTransform = { it.second })
+                .mapValues { (_, dates) -> dates.max() }
+
             VehicleListScreen(
-                vehicles = vehicles,
-                lastFuelingDates = savedRecords
-                    .mapNotNull { record ->
-                        record.vehicleId?.let { vehicleId -> vehicleId to record.date }
-                    }
-                    .groupBy(keySelector = { it.first }, valueTransform = { it.second })
-                    .mapValues { (_, dates) -> dates.max() },
+                vehicles = sortVehiclesByLastFueling(vehicles, lastFuelingDates),
+                lastFuelingDates = lastFuelingDates,
                 onAddVehicle = {
                     vehicleViewModel.clearSaveStatus()
                     navController.navigate(Screen.AddVehicle.route)
@@ -215,6 +219,7 @@ fun AppNavigation() {
             }
 
             EditFuelRecordScreen(
+                mode = if (fromCamera) FuelRecordFormMode.CAMERA_CREATE else FuelRecordFormMode.MANUAL_CREATE,
                 vehicleName = vehicles.find { it.id == vehicleId }?.name ?: "Vozidlo",
                 initialLiters = ocrLiters,
                 initialPrice = ocrPrice,
@@ -288,6 +293,7 @@ fun AppNavigation() {
                     }
 
                     EditFuelRecordScreen(
+                        mode = FuelRecordFormMode.EDIT_EXISTING,
                         vehicleName = vehicles.find { it.id == vehicleId }?.name ?: "Vozidlo",
                         initialDate = record.date.format(dateFormatter),
                         initialLiters = formatRecordInput(record.volumeCentilitres),
@@ -316,12 +322,17 @@ fun AppNavigation() {
         // 5. Historie tankování
         composable(Screen.FuelRecordList.route) { backStackEntry ->
             val vehicleId = backStackEntry.arguments?.getString("vehicleId")?.toLongOrNull()
+            val vehicleName = vehicles.find { it.id == vehicleId }?.name ?: "Vozidlo"
             FuelRecordListScreen(
+                vehicleName = vehicleName,
                 records = fuelRecords.filter { record ->
                     savedRecords.any { savedRecord ->
                         savedRecord.id == record.id &&
                                 savedRecord.vehicleId == vehicleId
                     }
+                },
+                onNavigateBack = {
+                    navController.popBackStack()
                 },
                 onTakePhoto = {
                     if (vehicleId != null) {
