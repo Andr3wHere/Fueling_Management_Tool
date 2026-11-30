@@ -34,6 +34,7 @@ import androidx.compose.runtime.produceState
 import cz.ddt.fuelingmanagementtool.data.local.entity.FuelRecordEntity
 import kotlinx.coroutines.CancellationException
 import cz.ddt.fuelingmanagementtool.feature.vehicle.VehicleSaveStatus
+import cz.ddt.fuelingmanagementtool.feature.vehicle.sortVehiclesByLastFueling
 
 
 sealed class Screen(val route: String) {
@@ -113,14 +114,16 @@ fun AppNavigation() {
 
         // 1. Seznam vozidel
         composable(Screen.VehicleList.route) {
+            val lastFuelingDates = savedRecords
+                .mapNotNull { record ->
+                    record.vehicleId?.let { vehicleId -> vehicleId to record.date }
+                }
+                .groupBy(keySelector = { it.first }, valueTransform = { it.second })
+                .mapValues { (_, dates) -> dates.max() }
+
             VehicleListScreen(
-                vehicles = vehicles,
-                lastFuelingDates = savedRecords
-                    .mapNotNull { record ->
-                        record.vehicleId?.let { vehicleId -> vehicleId to record.date }
-                    }
-                    .groupBy(keySelector = { it.first }, valueTransform = { it.second })
-                    .mapValues { (_, dates) -> dates.max() },
+                vehicles = sortVehiclesByLastFueling(vehicles, lastFuelingDates),
+                lastFuelingDates = lastFuelingDates,
                 onAddVehicle = {
                     vehicleViewModel.clearSaveStatus()
                     navController.navigate(Screen.AddVehicle.route)
