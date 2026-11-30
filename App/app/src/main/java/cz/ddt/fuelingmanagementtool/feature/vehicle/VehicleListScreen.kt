@@ -1,6 +1,6 @@
 package cz.ddt.fuelingmanagementtool.feature.vehicle
 
-import androidx.compose.foundation.BorderStroke
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -32,9 +33,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import cz.ddt.fuelingmanagementtool.data.local.entity.FuelType
 import cz.ddt.fuelingmanagementtool.data.local.entity.VehicleEntity
+import cz.ddt.fuelingmanagementtool.ui.theme.FuelingManagementToolTheme
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -65,26 +70,28 @@ fun VehicleListScreen(
             }
         }
     ) { innerPadding ->
+        // Odsazení a mezery sjednocené s FuelRecordListScreen
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 16.dp)
         ) {
-            Spacer(Modifier.height(52.dp))
+            Spacer(Modifier.height(24.dp))
 
             Text(
                 text = "Moje vozidla",
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold
             )
 
-            Spacer(Modifier.height(56.dp))
+            Spacer(Modifier.height(20.dp))
 
             if (vehicles.isEmpty()) {
-                Text(
-                    text = "Zatím nemáš žádné vozidlo. Přidej ho tlačítkem +.",
-                    style = MaterialTheme.typography.bodyMedium
+                VehicleListEmptyState(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
                 )
             } else {
                 LazyColumn(
@@ -92,11 +99,10 @@ fun VehicleListScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(bottom = 88.dp)
                 ) {
-                    itemsIndexed(vehicles, key = { _, vehicle -> vehicle.id }) { index, vehicle ->
+                    items(vehicles, key = { it.id }) { vehicle ->
                         VehicleCard(
                             vehicle = vehicle,
                             lastFuelingDate = lastFuelingDates[vehicle.id],
-                            outlined = index == 0,
                             onClick = { onVehicleClick(vehicle.id) }
                         )
                     }
@@ -106,21 +112,73 @@ fun VehicleListScreen(
     }
 }
 
+/**
+ * Prázdný stav podle Figmy (01A – Moje vozidla – Empty):
+ * ikona auta v kruhu, nadpis a podtext, vše vycentrované.
+ */
+@Composable
+private fun VehicleListEmptyState(modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Surface(
+                modifier = Modifier.size(80.dp),
+                shape = CircleShape,
+                color = colors.primaryContainer,
+                contentColor = colors.primary
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Outlined.DirectionsCar,
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
+
+            Text(
+                text = "Zatím žádná vozidla",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.onBackground,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(Modifier.height(16.dp))
+
+            Text(
+                text = "Přidej své první vozidlo a začni sledovat tankování.",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
 @Composable
 private fun VehicleCard(
     vehicle: VehicleEntity,
     lastFuelingDate: LocalDate?,
-    outlined: Boolean,
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
 
+    // Všechny karty mají stejný styl, bez ohraničení
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surface),
-        border = if (outlined) BorderStroke(1.dp, colors.onSurface) else null
+        colors = CardDefaults.cardColors(containerColor = colors.surface)
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -194,4 +252,84 @@ private fun fuelTypeLabel(type: FuelType): String = when (type) {
     FuelType.DIESEL -> "Nafta"
     FuelType.LPG -> "LPG"
     FuelType.CNG -> "CNG"
+}
+
+// ---------- Náhledy (@Preview) ----------
+
+private val previewVehicles = listOf(
+    VehicleEntity(id = 1, name = "Volkswagen Tayron", primaryFuelType = FuelType.DIESEL),
+    VehicleEntity(id = 2, name = "Škoda Octavia", primaryFuelType = FuelType.PETROL),
+    VehicleEntity(id = 3, name = "Toyota Corolla", primaryFuelType = FuelType.PETROL, secondaryFuelType = FuelType.LPG)
+)
+
+private val previewLastFuelingDates = mapOf(
+    1L to LocalDate.of(2026, 10, 15),
+    2L to LocalDate.of(2026, 9, 15),
+    3L to LocalDate.of(2026, 10, 9)
+)
+
+@Preview(
+    name = "Moje vozidla – světlý režim",
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Composable
+private fun VehicleListLightPreview() {
+    FuelingManagementToolTheme(darkTheme = false, dynamicColor = false) {
+        VehicleListScreen(
+            vehicles = previewVehicles,
+            onAddVehicle = {},
+            onVehicleClick = {},
+            lastFuelingDates = previewLastFuelingDates
+        )
+    }
+}
+
+@Preview(
+    name = "Moje vozidla – tmavý režim",
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Composable
+private fun VehicleListDarkPreview() {
+    FuelingManagementToolTheme(darkTheme = true, dynamicColor = false) {
+        VehicleListScreen(
+            vehicles = previewVehicles,
+            onAddVehicle = {},
+            onVehicleClick = {},
+            lastFuelingDates = previewLastFuelingDates
+        )
+    }
+}
+
+@Preview(
+    name = "Moje vozidla – prázdný stav, světlý režim",
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Composable
+private fun VehicleListEmptyLightPreview() {
+    FuelingManagementToolTheme(darkTheme = false, dynamicColor = false) {
+        VehicleListScreen(
+            vehicles = emptyList(),
+            onAddVehicle = {},
+            onVehicleClick = {}
+        )
+    }
+}
+
+@Preview(
+    name = "Moje vozidla – prázdný stav, tmavý režim",
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Composable
+private fun VehicleListEmptyDarkPreview() {
+    FuelingManagementToolTheme(darkTheme = true, dynamicColor = false) {
+        VehicleListScreen(
+            vehicles = emptyList(),
+            onAddVehicle = {},
+            onVehicleClick = {}
+        )
+    }
 }
