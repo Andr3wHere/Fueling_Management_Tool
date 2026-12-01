@@ -30,17 +30,12 @@ class FuelStandImageProcessor(
                         previewViewSize = previewViewSize
                     )
                 }.also { cropped ->
-                    val uiRatio = if (reticleRect.height > 0f) reticleRect.width / reticleRect.height else 0f
-                    val bmpRatio = if (cropped.height > 0) cropped.width.toFloat() / cropped.height else 0f
                     Log.d(TAG, "ImageProxy closed safely")
-                    Log.d(TAG, "Full sensor frame: $fullSensorSize")
-                    Log.d(
-                        TAG,
-                        "UI Reticle: ${reticleRect.width.toInt()}x${reticleRect.height.toInt()} (ratio=${"%.3f".format(uiRatio)})"
-                    )
-                    Log.d(
-                        TAG,
-                        "Cropped Bitmap: ${cropped.width}x${cropped.height} (ratio=${"%.3f".format(bmpRatio)})"
+                    logCropDetails(
+                        frameLabel = "Full sensor frame",
+                        frameSize = fullSensorSize,
+                        reticleRect = reticleRect,
+                        cropped = cropped
                     )
                 }
             }
@@ -50,6 +45,56 @@ class FuelStandImageProcessor(
         }
 
         return processBitmap(croppedBitmap)
+    }
+
+    suspend fun processPreviewBitmap(
+        bitmap: Bitmap,
+        reticleRect: Rect,
+        previewViewSize: IntSize
+    ): OcrFuelResult {
+        val croppedBitmap = try {
+            withContext(Dispatchers.Default) {
+                val fullFrameSize = "${bitmap.width}x${bitmap.height}"
+                imageCropper.cropBitmapToRect(
+                    sourceBitmap = bitmap,
+                    rect = reticleRect,
+                    previewViewSize = previewViewSize
+                ).also { cropped ->
+                    logCropDetails(
+                        frameLabel = "Preview fallback frame",
+                        frameSize = fullFrameSize,
+                        reticleRect = reticleRect,
+                        cropped = cropped
+                    )
+                }
+            }
+        } catch (e: Throwable) {
+            if (!bitmap.isRecycled) {
+                bitmap.recycle()
+            }
+            throw e
+        }
+
+        return processBitmap(croppedBitmap)
+    }
+
+    private fun logCropDetails(
+        frameLabel: String,
+        frameSize: String,
+        reticleRect: Rect,
+        cropped: Bitmap
+    ) {
+        val uiRatio = if (reticleRect.height > 0f) reticleRect.width / reticleRect.height else 0f
+        val bmpRatio = if (cropped.height > 0) cropped.width.toFloat() / cropped.height else 0f
+        Log.d(TAG, "$frameLabel: $frameSize")
+        Log.d(
+            TAG,
+            "UI Reticle: ${reticleRect.width.toInt()}x${reticleRect.height.toInt()} (ratio=${"%.3f".format(uiRatio)})"
+        )
+        Log.d(
+            TAG,
+            "Cropped Bitmap: ${cropped.width}x${cropped.height} (ratio=${"%.3f".format(bmpRatio)})"
+        )
     }
 
     suspend fun processBitmap(bitmap: Bitmap): OcrFuelResult {

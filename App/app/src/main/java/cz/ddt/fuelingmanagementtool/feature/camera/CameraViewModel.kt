@@ -1,5 +1,6 @@
 package cz.ddt.fuelingmanagementtool.feature.camera
 
+import android.graphics.Bitmap
 import androidx.camera.core.ImageProxy
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.IntSize
@@ -41,24 +42,63 @@ class CameraViewModel @Inject constructor(
         previewViewSize: IntSize,
         onResult: (OcrFuelResult) -> Unit
     ) {
+        launchImageProcessing(
+            onCancel = { imageProxy.close() },
+            onResult = onResult
+        ) {
+            fuelStandImageProcessor.processImage(
+                imageProxy = imageProxy,
+                reticleRect = reticleRect,
+                previewViewSize = previewViewSize
+            )
+        }
+    }
+
+    fun processPreviewBitmap(
+        bitmap: Bitmap,
+        reticleRect: Rect,
+        previewViewSize: IntSize,
+        onResult: (OcrFuelResult) -> Unit
+    ) {
+        val recycleBitmap = {
+            if (!bitmap.isRecycled) {
+                bitmap.recycle()
+            }
+        }
+        launchImageProcessing(
+            onCancel = recycleBitmap,
+            onErrorCleanup = recycleBitmap,
+            onResult = onResult
+        ) {
+            fuelStandImageProcessor.processPreviewBitmap(
+                bitmap = bitmap,
+                reticleRect = reticleRect,
+                previewViewSize = previewViewSize
+            )
+        }
+    }
+
+    private fun launchImageProcessing(
+        onCancel: () -> Unit,
+        onErrorCleanup: () -> Unit = {},
+        onResult: (OcrFuelResult) -> Unit,
+        block: suspend () -> OcrFuelResult
+    ) {
         if (!viewModelScope.isActive) {
-            imageProxy.close()
+            onCancel()
             return
         }
 
         viewModelScope.launch {
             try {
-                val result = fuelStandImageProcessor.processImage(
-                    imageProxy = imageProxy,
-                    reticleRect = reticleRect,
-                    previewViewSize = previewViewSize
-                )
+                val result = block()
                 _isProcessing.value = false
                 onResult(result)
             } catch (e: CancellationException) {
-                imageProxy.close()
+                onCancel()
                 throw e
             } catch (e: Exception) {
+                onErrorCleanup()
                 _isProcessing.value = false
                 _errorMessage.value =
                     "Chyba zpracování snímku: ${e.localizedMessage ?: "Neznámá chyba"}"
