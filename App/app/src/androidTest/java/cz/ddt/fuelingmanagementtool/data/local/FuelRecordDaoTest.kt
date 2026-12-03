@@ -21,6 +21,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
+import cz.ddt.fuelingmanagementtool.data.local.entity.FuelType
+import cz.ddt.fuelingmanagementtool.data.local.entity.VehicleEntity
 
 @RunWith(AndroidJUnit4::class)
 class FuelRecordDaoTest {
@@ -143,5 +145,50 @@ class FuelRecordDaoTest {
 
         assertEquals(listOf(remainingRecord), updates.receive())
         assertNull(fuelRecordDao.getRecordById(recordToDelete.id))
+    }
+
+    @Test
+    fun savesFullAndPartialRecords() = runTest {
+        val vehicleId = database.vehicleDao().insertVehicle(
+            VehicleEntity(name = "Octavia", primaryFuelType = FuelType.PETROL)
+        )
+        val fullRecord = FuelRecordEntity(
+            date = LocalDate.of(2026, 12, 3),
+            volumeCentilitres = 3500,
+            totalPriceHalers = 140000,
+            unitPriceHalersPerLitre = 4000,
+            vehicleId = vehicleId,
+            isFullTank = true
+        )
+        val partialRecord = fullRecord.copy(isFullTank = false)
+
+        val fullId = fuelRecordDao.insertRecord(fullRecord)
+        val partialId = fuelRecordDao.insertRecord(partialRecord)
+
+        assertEquals(fullRecord.copy(id = fullId), fuelRecordDao.getRecordById(fullId))
+        assertEquals(partialRecord.copy(id = partialId), fuelRecordDao.getRecordById(partialId))
+    }
+    @Test
+    fun updatesFullTankFlagInBothDirections() = runTest {
+        val vehicleId = database.vehicleDao().insertVehicle(
+            VehicleEntity(name = "Octavia", primaryFuelType = FuelType.PETROL)
+        )
+        val record = FuelRecordEntity(
+            date = LocalDate.of(2026, 12, 3),
+            volumeCentilitres = 3500,
+            totalPriceHalers = 140000,
+            unitPriceHalersPerLitre = 4000,
+            vehicleId = vehicleId,
+            isFullTank = true
+        )
+        val id = fuelRecordDao.insertRecord(record)
+        val fullRecord = record.copy(id = id)
+        val partialRecord = fullRecord.copy(isFullTank = false)
+
+        assertEquals(1, fuelRecordDao.updateRecord(partialRecord))
+        assertEquals(partialRecord, fuelRecordDao.getRecordById(id))
+
+        assertEquals(1, fuelRecordDao.updateRecord(fullRecord))
+        assertEquals(fullRecord, fuelRecordDao.getRecordById(id))
     }
 }

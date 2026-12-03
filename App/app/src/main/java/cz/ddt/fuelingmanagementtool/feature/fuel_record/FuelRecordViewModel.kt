@@ -58,7 +58,8 @@ class FuelRecordViewModel @Inject constructor(
         price: String,
         unitPrice: String,
         vehicleId: Long,
-        originalRecord: FuelRecordEntity? = null
+        originalRecord: FuelRecordEntity? = null,
+        isFullTank: Boolean = originalRecord?.isFullTank ?: false
     ) {
         if (_isSaving.value || _isDeleting.value) return
 
@@ -102,7 +103,8 @@ class FuelRecordViewModel @Inject constructor(
                             volumeCentilitres = volume,
                             totalPriceHalers = totalPrice,
                             unitPriceHalersPerLitre = unitPriceValue,
-                            vehicleId = vehicleId
+                            vehicleId = vehicleId,
+                            isFullTank = isFullTank
                         )
                     )
                 } else {
@@ -110,7 +112,8 @@ class FuelRecordViewModel @Inject constructor(
                         date = parsedDate,
                         volumeCentilitres = volume,
                         totalPriceHalers = totalPrice,
-                        unitPriceHalersPerLitre = unitPriceValue
+                        unitPriceHalersPerLitre = unitPriceValue,
+                        isFullTank = isFullTank
                     )
 
                     if (fuelRecordRepository.updateRecord(updatedRecord) == 0) {
