@@ -5,14 +5,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import cz.ddt.fuelingmanagementtool.data.local.entity.FuelType
 import androidx.activity.compose.BackHandler
@@ -32,9 +30,7 @@ fun AddVehicleScreen(
     onSave: (
         String,
         FuelType,
-        Double?,
-        FuelType?,
-        Double?
+        FuelType?
     ) -> Unit,
     saveStatus: VehicleSaveStatus,
     onNavigateBack: () -> Unit
@@ -47,9 +43,6 @@ fun AddVehicleScreen(
     var primaryFuel by remember {
         mutableStateOf(FuelType.PETROL)
     }
-    var primaryCapacity by remember {
-        mutableStateOf("")
-    }
 
     var hasSecondaryFuel by remember {
         mutableStateOf(false)
@@ -57,35 +50,9 @@ fun AddVehicleScreen(
     var secondaryFuel by remember {
         mutableStateOf(FuelType.LPG)
     }
-    var secondaryCapacity by remember {
-        mutableStateOf("")
-    }
-
-    val primaryValue = primaryCapacity
-        .replace(',', '.')
-        .toDoubleOrNull()
-
-    val secondaryValue = secondaryCapacity
-        .replace(',', '.')
-        .toDoubleOrNull()
-
-    val validPrimary =
-        primaryCapacity.isBlank() ||
-                (primaryValue != null &&
-                        primaryValue.isFinite() &&
-                        primaryValue > 0)
 
     val validSecondary =
-        !hasSecondaryFuel ||
-                (
-                        secondaryFuel != primaryFuel &&
-                                (
-                                        secondaryCapacity.isBlank() ||
-                                                (secondaryValue != null &&
-                                                        secondaryValue.isFinite() &&
-                                                        secondaryValue > 0)
-                                        )
-                        )
+        !hasSecondaryFuel || secondaryFuel != primaryFuel
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -172,26 +139,6 @@ fun AddVehicleScreen(
                 label = "Typ paliva"
             )
 
-            OutlinedTextField(
-                value = primaryCapacity,
-                onValueChange = { primaryCapacity = it },
-                label = {
-                    Text("Kapacita nádrže (volitelné)")
-                },
-                suffix = { Text(if (primaryFuel == FuelType.CNG) "kg" else "l") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Decimal
-                ),
-                isError = !validPrimary,
-                supportingText = {
-                    if (!validPrimary) Text("Zadej kladný objem nebo pole nech prázdné.")
-                },
-                shape = RoundedCornerShape(8.dp),
-                colors = fieldColors,
-                modifier = Modifier.fillMaxWidth()
-            )
-
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -235,25 +182,6 @@ fun AddVehicleScreen(
                     label = "Druhý typ paliva"
                 )
 
-                OutlinedTextField(
-                    value = secondaryCapacity,
-                    onValueChange = {
-                        secondaryCapacity = it
-                    },
-                    label = {
-                        Text("Kapacita druhé nádrže (volitelné)")
-                    },
-                    suffix = { Text(if (secondaryFuel == FuelType.CNG) "kg" else "l") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Decimal
-                    ),
-                    isError = !validSecondary,
-                    shape = RoundedCornerShape(8.dp),
-                    colors = fieldColors,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
                 if (secondaryFuel == primaryFuel) {
                     Text(
                         "Druhé palivo musí být jiné než primární.",
@@ -277,12 +205,10 @@ fun AddVehicleScreen(
                     onSave(
                         name.trim(),
                         primaryFuel,
-                        primaryValue,
-                        if (hasSecondaryFuel) secondaryFuel else null,
-                        if (hasSecondaryFuel) secondaryValue else null
+                        if (hasSecondaryFuel) secondaryFuel else null
                     )
                 },
-                enabled = !saving && name.isNotBlank() && validPrimary && validSecondary,
+                enabled = !saving && name.isNotBlank() && validSecondary,
                 shape = RoundedCornerShape(12.dp),
 
                 modifier = Modifier

@@ -32,9 +32,7 @@ class VehicleViewModel @Inject constructor(
     fun addVehicle(
         name: String,
         primaryFuelType: FuelType,
-        primaryTankCapacity: Double? = null,
-        secondaryFuelType: FuelType? = null,
-        secondaryTankCapacity: Double? = null
+        secondaryFuelType: FuelType? = null
     ) {
         if (_saveStatus.value == VehicleSaveStatus.SAVING ||
             _saveStatus.value == VehicleSaveStatus.SAVED
@@ -48,9 +46,7 @@ class VehicleViewModel @Inject constructor(
                     VehicleEntity(
                         name = name.trim(),
                         primaryFuelType = primaryFuelType,
-                        primaryTankCapacity = primaryTankCapacity,
-                        secondaryFuelType = secondaryFuelType,
-                        secondaryTankCapacity = secondaryTankCapacity
+                        secondaryFuelType = secondaryFuelType
                     )
                 )
                 _saveStatus.value = VehicleSaveStatus.SAVED

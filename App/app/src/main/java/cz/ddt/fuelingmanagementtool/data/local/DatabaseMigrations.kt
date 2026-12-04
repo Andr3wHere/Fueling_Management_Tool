@@ -78,3 +78,27 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
         )
     }
 }
+
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `vehicles_new` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `name` TEXT NOT NULL,
+                `primaryFuelType` TEXT NOT NULL,
+                `secondaryFuelType` TEXT
+            )
+            """.trimIndent()
+        )
+        db.execSQL(
+            """
+            INSERT INTO `vehicles_new` (`id`, `name`, `primaryFuelType`, `secondaryFuelType`)
+            SELECT `id`, `name`, `primaryFuelType`, `secondaryFuelType`
+            FROM `vehicles`
+            """.trimIndent()
+        )
+        db.execSQL("DROP TABLE `vehicles`")
+        db.execSQL("ALTER TABLE `vehicles_new` RENAME TO `vehicles`")
+    }
+}
