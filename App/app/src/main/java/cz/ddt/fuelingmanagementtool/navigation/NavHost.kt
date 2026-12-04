@@ -232,14 +232,15 @@ fun AppNavigation() {
                         }
                     }
                 },
-                onSave = { date, liters, price, unitPrice ->
+                onSave = { date, liters, price, unitPrice, isFullTank ->
                     if (vehicleId != null) {
                         fuelRecordViewModel.saveRecord(
                             date = date,
                             liters = liters,
                             price = price,
                             unitPrice = unitPrice,
-                            vehicleId = vehicleId
+                            vehicleId = vehicleId,
+                            isFullTank = isFullTank
                         )
                     }
                 },
@@ -299,19 +300,21 @@ fun AppNavigation() {
                         initialLiters = formatRecordInput(record.volumeCentilitres),
                         initialPrice = formatRecordInput(record.totalPriceHalers),
                         initialUnitPrice = formatRecordInput(record.unitPriceHalersPerLitre),
+                        initialFullTank = record.isFullTank,
                         isSaving = saving,
                         isDeleting = deleting,
                         onDelete = { editViewModel.deleteRecord(record) },
                         saveError = error,
                         onBack = { navController.popBackStack() },
-                        onSave = { date, liters, price, unitPrice ->
+                        onSave = { date, liters, price, unitPrice, isFullTank ->
                             editViewModel.saveRecord(
                                 date = date,
                                 liters = liters,
                                 price = price,
                                 unitPrice = unitPrice,
                                 vehicleId = vehicleId,
-                                originalRecord = record
+                                originalRecord = record,
+                                isFullTank = isFullTank
                             )
                         }
                     )
