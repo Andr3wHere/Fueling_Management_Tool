@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -15,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -85,8 +87,8 @@ enum class FuelRecordFormMode {
 @Composable
 fun EditFuelRecordScreen(
     mode: FuelRecordFormMode = FuelRecordFormMode.MANUAL_CREATE,
-    onSave: (String, String, String, String) -> Unit =
-        { _, _, _, _ -> },
+    onSave: (String, String, String, String, Boolean) -> Unit =
+        { _, _, _, _, _ -> },
     onBack: () -> Unit = {},
     onRetakePhoto: () -> Unit = {},
     onDiscard: () -> Unit = onBack,
@@ -95,6 +97,7 @@ fun EditFuelRecordScreen(
     initialLiters: String = "",
     initialPrice: String = "",
     initialUnitPrice: String = "",
+    initialFullTank: Boolean = true,
     recordTime: String = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")),
     gpsLocation: String = "ORLEN Benzina",
     isSaving: Boolean = false,
@@ -149,8 +152,8 @@ fun EditFuelRecordScreen(
         )
     }
 
-    var fullTank by remember {
-        mutableStateOf(true)
+    var fullTank by remember(initialFullTank) {
+        mutableStateOf(initialFullTank)
     }
 
     var submitted by remember {
@@ -405,16 +408,24 @@ fun EditFuelRecordScreen(
                         }
 
                         Row(
-                            verticalAlignment =
-                                androidx.compose.ui.Alignment.CenterVertically
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .toggleable(
+                                    value = fullTank,
+                                    enabled = !isBusy,
+                                    role = Role.Checkbox,
+                                    onValueChange = { fullTank = it }
+                                ),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Checkbox(
                                 checked = fullTank,
-                                onCheckedChange = {
-                                    fullTank = it
-                                },
+                                onCheckedChange = null,
                                 enabled = !isBusy
                             )
+
+                            Spacer(modifier = Modifier.width(12.dp))
 
                             Text(
                                 text = "Plné tankování",
@@ -533,7 +544,8 @@ fun EditFuelRecordScreen(
                                 selectedDate.toString(),
                                 liters,
                                 price,
-                                unitPrice
+                                unitPrice,
+                                fullTank
                             )
                         }
                     },
