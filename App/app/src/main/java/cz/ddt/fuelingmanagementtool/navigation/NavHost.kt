@@ -147,13 +147,11 @@ fun AppNavigation() {
             AddVehicleScreen(
                 saveStatus = status,
                 onNavigateBack = { navController.popBackStack() },
-                onSave = { name, primaryFuel, primaryCapacity, secondaryFuel, secondaryCapacity ->
+                onSave = { name, primaryFuel, secondaryFuel ->
                     vehicleViewModel.addVehicle(
                         name = name,
                         primaryFuelType = primaryFuel,
-                        primaryTankCapacity = primaryCapacity,
-                        secondaryFuelType = secondaryFuel,
-                        secondaryTankCapacity = secondaryCapacity
+                        secondaryFuelType = secondaryFuel
                     )
                 }
             )

@@ -14,7 +14,7 @@ import cz.ddt.fuelingmanagementtool.data.local.entity.VehicleEntity
         VehicleEntity::class,
         FuelRecordEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2)
