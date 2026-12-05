@@ -34,18 +34,6 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.ResolverStyle
 
-private fun parseDecimal(value: String): BigDecimal? =
-    try {
-        BigDecimal(
-            value.trim()
-                .replace(" ", "")
-                .replace("\u00A0", "")
-                .replace(',', '.')
-        )
-    } catch (_: NumberFormatException) {
-        null
-    }
-
 private fun formatDecimal(value: BigDecimal): String =
     value.setScale(2, RoundingMode.HALF_UP)
         .toPlainString()
@@ -135,16 +123,13 @@ fun EditFuelRecordScreen(
             if (initialUnitPrice.isNotBlank()) {
                 initialUnitPrice
             } else {
-                val total = parseDecimal(initialPrice)
-                val amount = parseDecimal(initialLiters)
-                if (
-                    total != null && amount != null &&
-                    total > BigDecimal.ZERO &&
-                    amount > BigDecimal.ZERO
-                ) {
-                    formatDecimal(
-                        total.divide(amount, 2, RoundingMode.HALF_UP)
-                    )
+                val total =
+                    (validateFuelNumericInput(initialPrice) as? FuelNumericValidationResult.Valid)?.decimal
+                val amount =
+                    (validateFuelNumericInput(initialLiters) as? FuelNumericValidationResult.Valid)?.decimal
+                if (total != null && amount != null) {
+                    val computed = total.divide(amount, 2, RoundingMode.HALF_UP)
+                    if (computed > BigDecimal.ZERO) formatDecimal(computed) else ""
                 } else {
                     ""
                 }
@@ -162,47 +147,46 @@ fun EditFuelRecordScreen(
 
     var showDeleteDialog by remember { mutableStateOf(false) }
 
-    val validLiters =
-        parseDecimal(liters)?.let {
-            it > BigDecimal.ZERO
-        } == true
+    val formValidation = validateFuelRecordForm(
+        liters = liters,
+        totalPrice = price,
+        unitPrice = unitPrice
+    )
+    val litersError = formValidation.liters.visibleFieldErrorMessage(submitted)
+    val priceError = formValidation.totalPrice.visibleFieldErrorMessage(submitted)
+    val unitPriceError = formValidation.unitPrice.visibleFieldErrorMessage(submitted)
 
-    val validPrice =
-        parseDecimal(price)?.let {
-            it > BigDecimal.ZERO
-        } == true
+    fun updateUnitPrice(
+        currentLiters: String = liters,
+        currentPrice: String = price
+    ) {
+        val total =
+            (validateFuelNumericInput(currentPrice) as? FuelNumericValidationResult.Valid)?.decimal
+        val amount =
+            (validateFuelNumericInput(currentLiters) as? FuelNumericValidationResult.Valid)?.decimal
 
-    val validUnitPrice =
-        parseDecimal(unitPrice)?.let {
-            it > BigDecimal.ZERO
-        } == true
-
-    fun updateUnitPrice() {
-        val total = parseDecimal(price)
-        val amount = parseDecimal(liters)
-
-        unitPrice = if (
-            total != null && amount != null &&
-            total > BigDecimal.ZERO &&
-            amount > BigDecimal.ZERO
-        ) {
-            formatDecimal(
-                total.divide(amount, 2, RoundingMode.HALF_UP)
-            )
-        } else {
-            ""
+        if (total != null && amount != null) {
+            val computed = total.divide(amount, 2, RoundingMode.HALF_UP)
+            if (computed > BigDecimal.ZERO) {
+                unitPrice = formatDecimal(computed)
+            }
         }
     }
 
-    fun updateTotalPrice(unit: BigDecimal?) {
-        val amount = parseDecimal(liters)
-        price = if (
-            amount != null && unit != null &&
-            amount > BigDecimal.ZERO && unit > BigDecimal.ZERO
-        ) {
-            formatDecimal(amount.multiply(unit))
-        } else {
-            ""
+    fun updateTotalPrice(
+        currentLiters: String = liters,
+        currentUnitPrice: String = unitPrice
+    ) {
+        val amount =
+            (validateFuelNumericInput(currentLiters) as? FuelNumericValidationResult.Valid)?.decimal
+        val unit =
+            (validateFuelNumericInput(currentUnitPrice) as? FuelNumericValidationResult.Valid)?.decimal
+
+        if (amount != null && unit != null) {
+            val computed = amount.multiply(unit).setScale(2, RoundingMode.HALF_UP)
+            if (computed > BigDecimal.ZERO) {
+                price = formatDecimal(computed)
+            }
         }
     }
 
@@ -310,11 +294,16 @@ fun EditFuelRecordScreen(
                             value = liters,
                             onValueChange = {
                                 liters = it
-                                val unit = parseDecimal(unitPrice)
-                                if (unit != null && unit > BigDecimal.ZERO) {
-                                    updateTotalPrice(unit)
+                                if (validateFuelNumericInput(unitPrice) is FuelNumericValidationResult.Valid) {
+                                    updateTotalPrice(
+                                        currentLiters = it,
+                                        currentUnitPrice = unitPrice
+                                    )
                                 } else {
-                                    updateUnitPrice()
+                                    updateUnitPrice(
+                                        currentLiters = it,
+                                        currentPrice = price
+                                    )
                                 }
                             },
                             placeholder = {
@@ -327,17 +316,12 @@ fun EditFuelRecordScreen(
                             ),
                             singleLine = true,
                             enabled = !isBusy,
-                            isError = submitted && !validLiters,
+                            isError = litersError != null,
+                            supportingText = litersError?.let { error ->
+                                { Text(text = error) }
+                            },
                             modifier = Modifier.fillMaxWidth()
                         )
-
-                        if (submitted && !validLiters) {
-                            Text(
-                                text = "Pole obsahuje povinný údaj",
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
 
                         Text(
                             "Celková cena",
@@ -349,7 +333,10 @@ fun EditFuelRecordScreen(
                             value = price,
                             onValueChange = {
                                 price = it
-                                updateUnitPrice()
+                                updateUnitPrice(
+                                    currentLiters = liters,
+                                    currentPrice = it
+                                )
                             },
                             placeholder = {
                                 Text("Např. 1 520")
@@ -361,17 +348,12 @@ fun EditFuelRecordScreen(
                             ),
                             singleLine = true,
                             enabled = !isBusy,
-                            isError = submitted && !validPrice,
+                            isError = priceError != null,
+                            supportingText = priceError?.let { error ->
+                                { Text(text = error) }
+                            },
                             modifier = Modifier.fillMaxWidth()
                         )
-
-                        if (submitted && !validPrice) {
-                            Text(
-                                text = "Pole obsahuje povinný údaj",
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
 
                         Text(
                             "Jednotková cena",
@@ -383,7 +365,10 @@ fun EditFuelRecordScreen(
                             value = unitPrice,
                             onValueChange = {
                                 unitPrice = it
-                                updateTotalPrice(parseDecimal(it))
+                                updateTotalPrice(
+                                    currentLiters = liters,
+                                    currentUnitPrice = it
+                                )
                             },
                             placeholder = {
                                 Text("Např. 35,90")
@@ -395,17 +380,12 @@ fun EditFuelRecordScreen(
                             ),
                             singleLine = true,
                             enabled = !isBusy,
-                            isError = submitted && !validUnitPrice,
+                            isError = unitPriceError != null,
+                            supportingText = unitPriceError?.let { error ->
+                                { Text(text = error) }
+                            },
                             modifier = Modifier.fillMaxWidth()
                         )
-
-                        if (submitted && !validUnitPrice) {
-                            Text(
-                                text = "Pole obsahuje povinný údaj",
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
 
                         Row(
                             modifier = Modifier
@@ -535,11 +515,7 @@ fun EditFuelRecordScreen(
                     onClick = {
                         submitted = true
 
-                        if (
-                            validLiters &&
-                            validPrice &&
-                            validUnitPrice
-                        ) {
+                        if (formValidation.isValid) {
                             onSave(
                                 selectedDate.toString(),
                                 liters,

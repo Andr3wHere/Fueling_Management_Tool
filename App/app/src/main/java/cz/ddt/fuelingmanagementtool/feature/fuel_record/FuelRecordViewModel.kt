@@ -13,8 +13,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.math.BigDecimal
-import java.math.RoundingMode
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -73,23 +71,34 @@ class FuelRecordViewModel @Inject constructor(
             return
         }
 
-        val volume = parseScaled(liters, 100)
-        val totalPrice = parseScaled(price, 100)
-        val unitPriceValue = parseScaled(unitPrice, 100)
+        val validation = validateFuelRecordForm(
+            liters = liters,
+            totalPrice = price,
+            unitPrice = unitPrice
+        )
 
-        if (volume == null || volume <= 0L) {
-            _saveError.value = "Zadej platné množství paliva."
-            return
+        val volume = when (val result = validation.liters) {
+            is FuelNumericValidationResult.Valid -> result.scaledValue
+            is FuelNumericValidationResult.Invalid -> {
+                _saveError.value = result.error.toSaveErrorMessage(FuelRecordField.LITERS)
+                return
+            }
         }
 
-        if (totalPrice == null || totalPrice <= 0L) {
-            _saveError.value = "Zadej platnou celkovou cenu."
-            return
+        val totalPrice = when (val result = validation.totalPrice) {
+            is FuelNumericValidationResult.Valid -> result.scaledValue
+            is FuelNumericValidationResult.Invalid -> {
+                _saveError.value = result.error.toSaveErrorMessage(FuelRecordField.TOTAL_PRICE)
+                return
+            }
         }
 
-        if (unitPriceValue == null || unitPriceValue <= 0L) {
-            _saveError.value = "Zadej platnou jednotkovou cenu."
-            return
+        val unitPriceValue = when (val result = validation.unitPrice) {
+            is FuelNumericValidationResult.Valid -> result.scaledValue
+            is FuelNumericValidationResult.Invalid -> {
+                _saveError.value = result.error.toSaveErrorMessage(FuelRecordField.UNIT_PRICE)
+                return
+            }
         }
 
         _isSaving.value = true
@@ -158,26 +167,6 @@ class FuelRecordViewModel @Inject constructor(
                 recordsBeingDeleted.remove(record.id)
                 _isDeleting.value = recordsBeingDeleted.isNotEmpty()
             }
-        }
-    }
-
-
-    private fun parseScaled(
-        input: String,
-        scale: Int
-    ): Long? {
-        return try {
-            val normalized = input
-                .trim()
-                .replace(Regex("[\\s\\u00A0\\u202F]"), "")
-                .replace(',', '.')
-
-            BigDecimal(normalized)
-                .multiply(BigDecimal.valueOf(scale.toLong()))
-                .setScale(0, RoundingMode.HALF_UP)
-                .longValueExact()
-        } catch (e: Exception) {
-            null
         }
     }
 }
