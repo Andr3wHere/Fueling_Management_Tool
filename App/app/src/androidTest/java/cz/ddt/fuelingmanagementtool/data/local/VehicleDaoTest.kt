@@ -91,7 +91,7 @@ class VehicleDaoTest {
     }
 
     @Test
-    fun migration4To5RemovesTankCapacityColumnsAndPreservesExistingVehicles() = runTest {
+    fun migrationFrom4RemovesTankCapacityColumnsAndPreservesExistingVehicles() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val dbName = "vehicle_migration_4_5_test.db"
         context.deleteDatabase(dbName)
@@ -134,7 +134,7 @@ class VehicleDaoTest {
             helper.close()
 
             val migratedDb = Room.databaseBuilder(context, AppDatabase::class.java, dbName)
-                .addMigrations(MIGRATION_4_5)
+                .addMigrations(MIGRATION_4_5, MIGRATION_5_6)
                 .build()
 
             try {

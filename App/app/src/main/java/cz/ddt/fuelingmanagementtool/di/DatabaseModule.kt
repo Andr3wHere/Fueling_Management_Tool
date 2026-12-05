@@ -14,6 +14,7 @@ import javax.inject.Singleton
 import cz.ddt.fuelingmanagementtool.data.local.MIGRATION_2_3
 import cz.ddt.fuelingmanagementtool.data.local.MIGRATION_3_4
 import cz.ddt.fuelingmanagementtool.data.local.MIGRATION_4_5
+import cz.ddt.fuelingmanagementtool.data.local.MIGRATION_5_6
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -29,7 +30,7 @@ object DatabaseModule {
             AppDatabase::class.java,
             "fueling_management_db"
         )
-            .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
             .build()
     }
 

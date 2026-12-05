@@ -102,3 +102,40 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
         db.execSQL("ALTER TABLE `vehicles_new` RENAME TO `vehicles`")
     }
 }
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE fuel_records_new (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                date INTEGER NOT NULL,
+                volumeCentilitres INTEGER NOT NULL,
+                totalPriceHalers INTEGER NOT NULL,
+                unitPriceHalersPerLitre INTEGER NOT NULL,
+                vehicleId INTEGER NOT NULL,
+                isFullTank INTEGER NOT NULL DEFAULT 0,
+                FOREIGN KEY(vehicleId) REFERENCES vehicles(id)
+                    ON UPDATE NO ACTION ON DELETE CASCADE
+            )
+            """.trimIndent()
+        )
+
+        db.execSQL(
+            """
+            INSERT INTO fuel_records_new (
+                id, date, volumeCentilitres, totalPriceHalers,
+                unitPriceHalersPerLitre, vehicleId, isFullTank
+            )
+            SELECT
+                record.id, record.date, record.volumeCentilitres, record.totalPriceHalers,
+                record.unitPriceHalersPerLitre, record.vehicleId, record.isFullTank
+            FROM fuel_records AS record
+            INNER JOIN vehicles AS vehicle ON vehicle.id = record.vehicleId
+            """.trimIndent()
+        )
+
+        db.execSQL("DROP TABLE fuel_records")
+        db.execSQL("ALTER TABLE fuel_records_new RENAME TO fuel_records")
+        db.execSQL("CREATE INDEX index_fuel_records_vehicleId ON fuel_records(vehicleId)")
+    }
+}
