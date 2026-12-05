@@ -1,7 +1,11 @@
 package cz.ddt.fuelingmanagementtool.feature.camera
 
 import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.pm.PackageManager
+import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.Camera
@@ -38,6 +42,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
@@ -45,11 +50,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import cz.ddt.fuelingmanagementtool.ui.icons.AppIcons
 import cz.ddt.fuelingmanagementtool.ui.theme.FuelDarkPrimary
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+
+private const val TAG = "CameraViewfinderScreen"
+private const val CAPTURE_TIMEOUT_MS = 2500L
 
 @Composable
 fun CameraViewfinderScreen(
@@ -104,6 +116,7 @@ private fun CameraViewfinderContent(
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val density = LocalDensity.current
+    val coroutineScope = rememberCoroutineScope()
 
     val imageCapture = remember {
         ImageCapture.Builder()
@@ -113,12 +126,43 @@ private fun CameraViewfinderContent(
     val cameraExecutor = remember { Executors.newSingleThreadExecutor() }
 
     var camera by remember { mutableStateOf<Camera?>(null) }
+    var previewViewRef by remember { mutableStateOf<PreviewView?>(null) }
+    var usePreviewFallback by remember { mutableStateOf(false) }
     var isTorchOn by remember { mutableStateOf(false) }
     var previewSize by remember { mutableStateOf(IntSize.Zero) }
     var reticleRect by remember { mutableStateOf(Rect.Zero) }
     val isProcessing by viewModel.isProcessing.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
     val currentOnOcrResult by rememberUpdatedState(onOcrResult)
+
+    fun captureFromPreviewFallback() {
+        val fallbackBitmap = previewViewRef?.bitmap
+        if (fallbackBitmap != null) {
+            viewModel.processPreviewBitmap(
+                bitmap = fallbackBitmap,
+                reticleRect = reticleRect,
+                previewViewSize = previewSize,
+                onResult = { result ->
+                    currentOnOcrResult(result)
+                }
+            )
+        } else {
+            viewModel.onError("Pořízení snímku vypršelo. Zkuste to prosím znovu.")
+        }
+    }
+
+    val view = LocalView.current
+    DisposableEffect(view) {
+        val window = view.context.findActivity()?.window
+        val insetsController = window?.let { WindowCompat.getInsetsController(it, view) }
+        val previousLightStatusBars = insetsController?.isAppearanceLightStatusBars
+        insetsController?.isAppearanceLightStatusBars = false
+        onDispose {
+            if (previousLightStatusBars != null) {
+                insetsController.isAppearanceLightStatusBars = previousLightStatusBars
+            }
+        }
+    }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -149,8 +193,10 @@ private fun CameraViewfinderContent(
         AndroidView(
             factory = { ctx ->
                 val previewView = PreviewView(ctx).apply {
+                    implementationMode = PreviewView.ImplementationMode.COMPATIBLE
                     scaleType = PreviewView.ScaleType.FILL_CENTER
                 }
+                previewViewRef = previewView
                 val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
 
                 cameraProviderFuture.addListener({
@@ -298,24 +344,50 @@ private fun CameraViewfinderContent(
                     .clickable(enabled = !isProcessing) {
                         viewModel.onCaptureStarted()
 
+                        if (usePreviewFallback) {
+                            captureFromPreviewFallback()
+                            return@clickable
+                        }
+
+                        val captureHandled = AtomicBoolean(false)
+                        val timeoutJob = coroutineScope.launch {
+                            delay(CAPTURE_TIMEOUT_MS)
+                            if (captureHandled.compareAndSet(false, true)) {
+                                usePreviewFallback = true
+                                Log.w(
+                                    TAG,
+                                    "ImageCapture timed out after ${CAPTURE_TIMEOUT_MS}ms; falling back to PreviewView bitmap"
+                                )
+                                captureFromPreviewFallback()
+                            }
+                        }
+
                         imageCapture.takePicture(
                             cameraExecutor,
                             object : ImageCapture.OnImageCapturedCallback() {
                                 override fun onCaptureSuccess(imageProxy: ImageProxy) {
-                                    viewModel.processCapturedImage(
-                                        imageProxy = imageProxy,
-                                        reticleRect = reticleRect,
-                                        previewViewSize = previewSize,
-                                        onResult = { result ->
-                                            currentOnOcrResult(result)
-                                        }
-                                    )
+                                    timeoutJob.cancel()
+                                    if (captureHandled.compareAndSet(false, true)) {
+                                        viewModel.processCapturedImage(
+                                            imageProxy = imageProxy,
+                                            reticleRect = reticleRect,
+                                            previewViewSize = previewSize,
+                                            onResult = { result ->
+                                                currentOnOcrResult(result)
+                                            }
+                                        )
+                                    } else {
+                                        imageProxy.close()
+                                    }
                                 }
 
                                 override fun onError(exception: ImageCaptureException) {
-                                    viewModel.onError(
-                                        "Pořízení snímku selhalo: ${exception.localizedMessage}"
-                                    )
+                                    timeoutJob.cancel()
+                                    if (captureHandled.compareAndSet(false, true)) {
+                                        viewModel.onError(
+                                            "Pořízení snímku selhalo: ${exception.localizedMessage}"
+                                        )
+                                    }
                                 }
                             }
                         )
@@ -391,6 +463,7 @@ private fun PermissionRequiredPlaceholder(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .systemBarsPadding()
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -410,4 +483,10 @@ private fun PermissionRequiredPlaceholder(
             Text("Zpět")
         }
     }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

@@ -28,7 +28,7 @@ class EditFuelRecordDatePickerTest {
                     initialDate = "18.10.2026",
                     initialLiters = "42,5",
                     initialPrice = "1520",
-                    onSave = { date, _, _, _ -> savedDate = date }
+                    onSave = { date, _, _, _, _ -> savedDate = date }
                 )
             }
         }
@@ -78,7 +78,7 @@ class EditFuelRecordDatePickerTest {
                     initialDate = "18.10.2026",
                     initialLiters = "42,5",
                     initialPrice = "1520",
-                    onSave = { date, _, _, _ -> savedDate = date }
+                    onSave = { date, _, _, _, _ -> savedDate = date }
                 )
             }
         }

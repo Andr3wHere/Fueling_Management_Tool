@@ -71,3 +71,71 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         }
     }
 }
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "ALTER TABLE fuel_records ADD COLUMN isFullTank INTEGER NOT NULL DEFAULT 0"
+        )
+    }
+}
+
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `vehicles_new` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `name` TEXT NOT NULL,
+                `primaryFuelType` TEXT NOT NULL,
+                `secondaryFuelType` TEXT
+            )
+            """.trimIndent()
+        )
+        db.execSQL(
+            """
+            INSERT INTO `vehicles_new` (`id`, `name`, `primaryFuelType`, `secondaryFuelType`)
+            SELECT `id`, `name`, `primaryFuelType`, `secondaryFuelType`
+            FROM `vehicles`
+            """.trimIndent()
+        )
+        db.execSQL("DROP TABLE `vehicles`")
+        db.execSQL("ALTER TABLE `vehicles_new` RENAME TO `vehicles`")
+    }
+}
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE fuel_records_new (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                date INTEGER NOT NULL,
+                volumeCentilitres INTEGER NOT NULL,
+                totalPriceHalers INTEGER NOT NULL,
+                unitPriceHalersPerLitre INTEGER NOT NULL,
+                vehicleId INTEGER NOT NULL,
+                isFullTank INTEGER NOT NULL DEFAULT 0,
+                FOREIGN KEY(vehicleId) REFERENCES vehicles(id)
+                    ON UPDATE NO ACTION ON DELETE CASCADE
+            )
+            """.trimIndent()
+        )
+
+        db.execSQL(
+            """
+            INSERT INTO fuel_records_new (
+                id, date, volumeCentilitres, totalPriceHalers,
+                unitPriceHalersPerLitre, vehicleId, isFullTank
+            )
+            SELECT
+                record.id, record.date, record.volumeCentilitres, record.totalPriceHalers,
+                record.unitPriceHalersPerLitre, record.vehicleId, record.isFullTank
+            FROM fuel_records AS record
+            INNER JOIN vehicles AS vehicle ON vehicle.id = record.vehicleId
+            """.trimIndent()
+        )
+
+        db.execSQL("DROP TABLE fuel_records")
+        db.execSQL("ALTER TABLE fuel_records_new RENAME TO fuel_records")
+        db.execSQL("CREATE INDEX index_fuel_records_vehicleId ON fuel_records(vehicleId)")
+    }
+}
