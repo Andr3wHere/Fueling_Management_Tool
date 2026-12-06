@@ -14,8 +14,8 @@ android {
         applicationId = "cz.ddt.fuelingmanagementtool"
         minSdk = 29
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.1.5"
+        versionCode = 3
+        versionName = "0.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
