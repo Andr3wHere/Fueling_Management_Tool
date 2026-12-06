@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -96,7 +97,7 @@ fun VehicleListScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(17.dp),
                     contentPadding = PaddingValues(bottom = 88.dp)
                 ) {
                     items(vehicles, key = { it.id }) { vehicle ->
@@ -173,24 +174,22 @@ private fun VehicleCard(
 ) {
     val colors = MaterialTheme.colorScheme
 
-    // Všechny karty mají stejný styl, bez ohraničení
+    // Rozměry podle Figmy (01 – Moje vozidla): karta 136 dp, odsazení 12 dp,
+    // ikona 36 dp, spodní tři řádky po 20 dp bez mezer.
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = colors.surface)
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+        Column(modifier = Modifier.padding(12.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Surface(
-                    modifier = Modifier.size(48.dp),
-                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.size(36.dp),
+                    shape = RoundedCornerShape(10.dp),
                     color = colors.primaryContainer,
                     contentColor = colors.primary
                 ) {
@@ -198,19 +197,18 @@ private fun VehicleCard(
                         Icon(
                             imageVector = Icons.Outlined.DirectionsCar,
                             contentDescription = null,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
 
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = vehicle.name,
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = listOfNotNull(
@@ -218,7 +216,9 @@ private fun VehicleCard(
                             vehicle.secondaryFuelType
                         ).joinToString(" • ") { fuelTypeLabel(it) },
                         style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -229,7 +229,9 @@ private fun VehicleCard(
                 )
             }
 
+            Spacer(Modifier.height(6.dp))
             HorizontalDivider(color = colors.outlineVariant)
+            Spacer(Modifier.height(5.dp))
 
             Text(
                 text = "Datum: ${lastFuelingDate?.format(vehicleDateFormatter) ?: "—"}",
@@ -259,18 +261,22 @@ private fun fuelTypeLabel(type: FuelType): String = when (type) {
 private val previewVehicles = listOf(
     VehicleEntity(id = 1, name = "Volkswagen Tayron", primaryFuelType = FuelType.DIESEL),
     VehicleEntity(id = 2, name = "Škoda Octavia", primaryFuelType = FuelType.PETROL),
-    VehicleEntity(id = 3, name = "Toyota Corolla", primaryFuelType = FuelType.PETROL, secondaryFuelType = FuelType.LPG)
+    VehicleEntity(id = 3, name = "Toyota Corolla", primaryFuelType = FuelType.PETROL, secondaryFuelType = FuelType.LPG),
+    VehicleEntity(id = 4, name = "Hyundai i30", primaryFuelType = FuelType.DIESEL),
+    VehicleEntity(id = 5, name = "Audi A4", primaryFuelType = FuelType.DIESEL)
 )
 
 private val previewLastFuelingDates = mapOf(
     1L to LocalDate.of(2026, 10, 15),
     2L to LocalDate.of(2026, 9, 15),
-    3L to LocalDate.of(2026, 10, 9)
+    3L to LocalDate.of(2026, 10, 9),
+    4L to LocalDate.of(2026, 8, 15)
 )
 
 @Preview(
     name = "Moje vozidla – světlý režim",
     showBackground = true,
+    device = "id:pixel_4",
     uiMode = Configuration.UI_MODE_NIGHT_NO
 )
 @Composable
@@ -288,6 +294,7 @@ private fun VehicleListLightPreview() {
 @Preview(
     name = "Moje vozidla – tmavý režim",
     showBackground = true,
+    device = "id:pixel_4",
     uiMode = Configuration.UI_MODE_NIGHT_YES
 )
 @Composable
@@ -305,6 +312,7 @@ private fun VehicleListDarkPreview() {
 @Preview(
     name = "Moje vozidla – prázdný stav, světlý režim",
     showBackground = true,
+    device = "id:pixel_4",
     uiMode = Configuration.UI_MODE_NIGHT_NO
 )
 @Composable
@@ -321,6 +329,7 @@ private fun VehicleListEmptyLightPreview() {
 @Preview(
     name = "Moje vozidla – prázdný stav, tmavý režim",
     showBackground = true,
+    device = "id:pixel_4",
     uiMode = Configuration.UI_MODE_NIGHT_YES
 )
 @Composable
