@@ -16,7 +16,8 @@ import java.time.LocalDate
  *  - 2 vozidla se shodným datem posledního tankování (Škoda Octavia, Toyota Yaris)
  *    -> abecedně; "Š" ověřuje české řazení (Škoda musí být PŘED Toyotou),
  *  - data posledního tankování rozložená přes několik měsíců (2 dny až ~5 měsíců),
- *  - Škoda Octavia má 20 tankování za ~9 měsíců (test scrollování historie).
+ *  - Škoda Octavia má 20 tankování za ~9 měsíců (test scrollování historie),
+ *  - různý stav příznaku plného tankování (každé třetí tankování je neúplné).
  *
  * Data jsou relativní k dnešku, takže se při každém naplnění chovají stejně.
  * Vyčištění dat: viz TEST_DATA.md (smazání dat aplikace).
@@ -51,23 +52,24 @@ object TestDataSeed {
     private data class SeedFueling(
         val daysAgo: Long,
         val volumeCentilitres: Long,
-        val unitPriceHalersPerLitre: Long
+        val unitPriceHalersPerLitre: Long,
+        val isFullTank: Boolean
     ) {
-        // TODO(SCRUM-83): až bude v main příznak plného tankování, doplnit sem
-        //  různé hodnoty (true/false) a předat je do FuelRecordEntity.
         fun toEntity(vehicleId: Long, today: LocalDate) = FuelRecordEntity(
             date = today.minusDays(daysAgo),
             volumeCentilitres = volumeCentilitres,
             // cena celkem = objem (cl) * cena za litr (hal) / 100, zaokrouhleno
             totalPriceHalers = (volumeCentilitres * unitPriceHalersPerLitre + 50) / 100,
             unitPriceHalersPerLitre = unitPriceHalersPerLitre,
-            vehicleId = vehicleId
+            vehicleId = vehicleId,
+            isFullTank = isFullTank
         )
     }
 
     /**
      * Vytvoří [count] tankování: první před [firstDaysAgo] dny, další vždy o [everyDays] dní dříve.
      * Objem a cena se mírně mění, aby záznamy nevypadaly stejně.
+     * Každé třetí tankování je neúplné (isFullTank = false), ostatní plná nádrž.
      */
     private fun fuelings(
         count: Int,
@@ -79,7 +81,8 @@ object TestDataSeed {
         SeedFueling(
             daysAgo = firstDaysAgo + i * everyDays,
             volumeCentilitres = (baseLitres + (i * 7) % 11 - 5) * 100L + (i * 37) % 100,
-            unitPriceHalersPerLitre = basePriceHalers + ((i * 13) % 9 - 4) * 10L
+            unitPriceHalersPerLitre = basePriceHalers + ((i * 13) % 9 - 4) * 10L,
+            isFullTank = i % 3 != 2
         )
     }
 

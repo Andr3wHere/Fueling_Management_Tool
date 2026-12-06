@@ -37,7 +37,7 @@ Pokryté krajní případy:
 - **Shodné datum posledního tankování:** Škoda Octavia a Toyota Yaris. Řadí se abecedně podle českých pravidel, takže **Škoda musí být před Toyotou**.
 - **Různá data napříč měsíci:** od 2 dnů do cca 5 měsíců. Ověřuje sestupné řazení.
 - **Scrollování:** 8 karet vozidel na obrazovce „Moje vozidla“ a 55 záznamů v přehledu tankování.
-- **Příznak plného tankování:** zatím není v databázi (viz SCRUM-83), proto ho sada neobsahuje.
+- **Příznak plného tankování:** každé třetí tankování je neúplné, ostatní jsou s plnou nádrží (39 plných, 16 neúplných).
 
 ## Očekávané pořadí na obrazovce „Moje vozidla“
 
