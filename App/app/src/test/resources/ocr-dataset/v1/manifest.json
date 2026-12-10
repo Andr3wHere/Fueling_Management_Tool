@@ -1,0 +1,913 @@
+{
+  "version": "v1",
+  "createdAt": "2026-12-10",
+  "sourceUrl": "https://365osu-my.sharepoint.com/shared?id=%2Fpersonal%2Fdoston85%5Fosu%5Fcz%2FDocuments%2FMgr%2F1RZS%2FRPR1%2FTest%20DS&listurl=%2Fpersonal%2Fdoston85%5Fosu%5Fcz%2FDocuments&ga=1",
+  "sharePointSubfolder": "Test DS/v1",
+  "referenceDevice": "Pixel_4_API_29_Fueling_Ref",
+  "imageCount": 31,
+  "samples": [
+    {
+      "id": "v1_001",
+      "fileName": "v1_001.jpeg",
+      "sourceFile": "Fotografie Pump/43BACF4F-0C0D-4F7A-9C72-6E77EADD121D_1_105_c.jpeg",
+      "fileSizeBytes": 108109,
+      "width": 768,
+      "height": 1024,
+      "exifOrientation": 1,
+      "sha256": "31d4d218c5373d51ea2d962a4c14cb8b1804eb3f7bf94f8703c2415acfc8fb5b",
+      "pumpBrand": "ADAST",
+      "lightingCondition": "DAYLIGHT",
+      "tags": [
+        "daylight",
+        "mild_reflection"
+      ],
+      "crop": {
+        "mode": "NORMALIZED_RECT",
+        "left": 0.18,
+        "top": 0.28,
+        "right": 0.92,
+        "bottom": 0.62
+      },
+      "expected": {
+        "liters": 56.02,
+        "totalPrice": 2627.5,
+        "pricePerLiter": 46.90
+      },
+      "notes": "ADAST LCD with mild sky/person reflection; includes 'minimum 2L/5L' text"
+    },
+    {
+      "id": "v1_002",
+      "fileName": "v1_002.jpg",
+      "sourceFile": "Fotografie Pump/68a813c3-6c85-495c-ad03-c60a8f45fe8e.jpg",
+      "fileSizeBytes": 234588,
+      "width": 1536,
+      "height": 2048,
+      "exifOrientation": 1,
+      "sha256": "1f85f867b4fd56959f58dcef6999dd42c487885d8334a5c7177d33ac809666bd",
+      "pumpBrand": "TATSUNO",
+      "lightingCondition": "NIGHT",
+      "tags": [
+        "night",
+        "glowing_led",
+        "ad_banner"
+      ],
+      "crop": {
+        "mode": "NORMALIZED_RECT",
+        "left": 0.04,
+        "top": 0.20,
+        "right": 0.98,
+        "bottom": 0.63
+      },
+      "expected": {
+        "liters": 39.92,
+        "totalPrice": 1892.2,
+        "pricePerLiter": 47.40
+      },
+      "notes": "High-contrast white LED display with red promo banner below"
+    },
+    {
+      "id": "v1_003",
+      "fileName": "v1_003.jpg",
+      "sourceFile": "Fotografie Pump/68e81836-833e-4717-8f30-06601f1f8705.jpg",
+      "fileSizeBytes": 168244,
+      "width": 1536,
+      "height": 2048,
+      "exifOrientation": 1,
+      "sha256": "1b80c9579b630ed7c494b420ceba7b11a32661dfd29808193582e6e517cd04c9",
+      "pumpBrand": "TATSUNO",
+      "lightingCondition": "GLARE",
+      "tags": [
+        "glare",
+        "ad_banner"
+      ],
+      "crop": {
+        "mode": "NORMALIZED_RECT",
+        "left": 0.00,
+        "top": 0.15,
+        "right": 0.86,
+        "bottom": 0.58
+      },
+      "expected": {
+        "liters": 45.27,
+        "totalPrice": 2136.7,
+        "pricePerLiter": 47.20
+      },
+      "notes": "Strong glare over final decimal digit of totalPrice (45.27 * 47.20 = 2136.74 -> 2136.7; confirm vs 2136.1)"
+    },
+    {
+      "id": "v1_004",
+      "fileName": "v1_004.jpg",
+      "sourceFile": "Test DS/CZ/930215609_2973662572986295_195345988752989545_n.jpg",
+      "fileSizeBytes": 171456,
+      "width": 1600,
+      "height": 1200,
+      "exifOrientation": 1,
+      "sha256": "e6dc4b8d42de6de594d97bff72aa833e90ea8dd9b15b03c0fae09becc814723c",
+      "pumpBrand": "WAYNE",
+      "lightingCondition": "GLARE",
+      "tags": [
+        "glare",
+        "heavy_reflection",
+        "dirty_glass"
+      ],
+      "crop": {
+        "mode": "FULL_IMAGE"
+      },
+      "expected": {
+        "liters": 14.88,
+        "totalPrice": 500.0,
+        "pricePerLiter": 33.60
+      },
+      "notes": "Heavy outdoor reflection and water spots on glass; script 'l' unit"
+    },
+    {
+      "id": "v1_005",
+      "fileName": "v1_005.jpg",
+      "sourceFile": "Test DS/CZ/932960981_10236194089014181_5934468292806879901_n.jpg",
+      "fileSizeBytes": 57480,
+      "width": 720,
+      "height": 960,
+      "exifOrientation": 1,
+      "sha256": "49a2c30c65db351047d93157a2f06c40060184ecda2b3df866f4e0e465b42604",
+      "pumpBrand": "TATSUNO",
+      "lightingCondition": "ANGLED",
+      "tags": [
+        "daylight",
+        "angled",
+        "low_contrast",
+        "units_on_left"
+      ],
+      "crop": {
+        "mode": "NORMALIZED_RECT",
+        "left": 0.10,
+        "top": 0.32,
+        "right": 0.88,
+        "bottom": 0.82
+      },
+      "expected": {
+        "liters": 6.94,
+        "totalPrice": 246.5,
+        "pricePerLiter": 35.50
+      },
+      "notes": "Angled yellow pump with orange LCD; currency/unit labels placed on the left"
+    },
+    {
+      "id": "v1_006",
+      "fileName": "v1_006.jpg",
+      "sourceFile": "Test DS/CZ/935470999_30168912682692450_7931504662112048743_n.jpg",
+      "fileSizeBytes": 172847,
+      "width": 1536,
+      "height": 2048,
+      "exifOrientation": 1,
+      "sha256": "4933cc28f575f6286edb24915129c220d66a6c1b1d886bbe4eb5c008454e447e",
+      "pumpBrand": "GILBARCO",
+      "lightingCondition": "NIGHT",
+      "tags": [
+        "night",
+        "backlit_lcd",
+        "leading_zeros",
+        "multi_price_clutter"
+      ],
+      "crop": {
+        "mode": "NORMALIZED_RECT",
+        "left": 0.35,
+        "top": 0.36,
+        "right": 0.86,
+        "bottom": 0.66
+      },
+      "expected": {
+        "liters": 40.90,
+        "totalPrice": 2000.0,
+        "pricePerLiter": 48.90
+      },
+      "notes": "Leading zeros (02000,0 / 0040,90), 'Litrů' label; 4 fuel prices on left and payment terminal below"
+    },
+    {
+      "id": "v1_007",
+      "fileName": "v1_007.jpg",
+      "sourceFile": "Test DS/CZ/a.jpg",
+      "fileSizeBytes": 137609,
+      "width": 1536,
+      "height": 2048,
+      "exifOrientation": 1,
+      "sha256": "c8802bae7565ba3d74b46bc95a1f6fba4e4518d8f04bf5e93c58343cc0359281",
+      "pumpBrand": "ORLEN_DIGITAL",
+      "lightingCondition": "NIGHT",
+      "tags": [
+        "night",
+        "wide_shot",
+        "angled",
+        "multi_price_clutter"
+      ],
+      "crop": {
+        "mode": "NORMALIZED_RECT",
+        "left": 0.24,
+        "top": 0.38,
+        "right": 0.75,
+        "bottom": 0.50
+      },
+      "expected": {
+        "liters": 564.74,
+        "totalPrice": 29310.0,
+        "pricePerLiter": 51.90
+      },
+      "notes": "Wide TIR dispenser shot; display shows two extra 51,90 Kč/L prices to the left"
+    },
+    {
+      "id": "v1_008",
+      "fileName": "v1_008.jpg",
+      "sourceFile": "Test DS/CZ/b.jpg",
+      "fileSizeBytes": 86161,
+      "width": 1536,
+      "height": 2048,
+      "exifOrientation": 1,
+      "sha256": "85eb6c9a568aab176104bbcb32cddd3d8a0c9e2d0a44ec21a3d6e655fdb42dbf",
+      "pumpBrand": "SCHLUMBERGER",
+      "lightingCondition": "GLARE",
+      "tags": [
+        "glare",
+        "heavy_reflection",
+        "flip_digit"
+      ],
+      "crop": {
+        "mode": "FULL_IMAGE"
+      },
+      "expected": {
+        "liters": 130.22,
+        "totalPrice": 6445.9,
+        "pricePerLiter": 49.50
+      },
+      "notes": "Mechanical 7-segment flip-digit display with strong vehicle/person reflection"
+    },
+    {
+      "id": "v1_009",
+      "fileName": "v1_009.jpg",
+      "sourceFile": "Test DS/CZ/c.jpg",
+      "fileSizeBytes": 89970,
+      "width": 1536,
+      "height": 2048,
+      "exifOrientation": 1,
+      "sha256": "99e5be8803fa6b7984bef0729c7ec0585ad7fc17d8b5fbf5917f4c799b92538c",
+      "pumpBrand": "SCHLUMBERGER",
+      "lightingCondition": "GLARE",
+      "tags": [
+        "glare",
+        "heavy_reflection",
+        "flip_digit"
+      ],
+      "crop": {
+        "mode": "FULL_IMAGE"
+      },
+      "expected": {
+        "liters": 200.10,
+        "totalPrice": 9905.0,
+        "pricePerLiter": 49.50
+      },
+      "notes": "Mechanical flip-digit display with heavy mirrored text and person reflection"
+    },
+    {
+      "id": "v1_010",
+      "fileName": "v1_010.jpg",
+      "sourceFile": "Test DS/CZ/d.jpg",
+      "fileSizeBytes": 137710,
+      "width": 1536,
+      "height": 2048,
+      "exifOrientation": 1,
+      "sha256": "40527d84818ab6185756ea325dc910f2526cf88280c001d1740f986952a31725",
+      "pumpBrand": "NESTERI",
+      "lightingCondition": "GLARE",
+      "tags": [
+        "glare",
+        "reflection",
+        "liters_first"
+      ],
+      "crop": {
+        "mode": "FULL_IMAGE"
+      },
+      "expected": {
+        "liters": 200.87,
+        "totalPrice": 10023.4,
+        "pricePerLiter": 49.90
+      },
+      "notes": "NESTERI 1800 with reflection; OBJEM (liters) appears above CENA (total)"
+    },
+    {
+      "id": "v1_011",
+      "fileName": "v1_011.jpeg",
+      "sourceFile": "Fotografie Pump/D59E5772-B8DD-4AC5-877D-E4FF06210573_1_105_c.jpeg",
+      "fileSizeBytes": 131181,
+      "width": 768,
+      "height": 1024,
+      "exifOrientation": 1,
+      "sha256": "86efe455d5560429be0932765235068e837fee8b8301e17f0f63de54d53b3baf",
+      "pumpBrand": "TATSUNO",
+      "lightingCondition": "ANGLED",
+      "tags": [
+        "daylight",
+        "angled",
+        "dual_display"
+      ],
+      "crop": {
+        "mode": "NORMALIZED_RECT",
+        "left": 0.28,
+        "top": 0.34,
+        "right": 0.73,
+        "bottom": 0.58
+      },
+      "expected": {
+        "liters": 50.73,
+        "totalPrice": 1800.9,
+        "pricePerLiter": 35.50
+      },
+      "notes": "Dual-display TATSUNO with adjacent 0.0 / 0.00 / 0.00 on right"
+    },
+    {
+      "id": "v1_012",
+      "fileName": "v1_012.jpeg",
+      "sourceFile": "Fotografie Pump/DAF2C43F-5D70-4855-BE99-7184DF55C772_1_105_c.jpeg",
+      "fileSizeBytes": 119020,
+      "width": 768,
+      "height": 1024,
+      "exifOrientation": 1,
+      "sha256": "96831800026c94ac3e2fd4a9a935becedbeeaa83ab9cbc36186c2382302a934c",
+      "pumpBrand": "TATSUNO",
+      "lightingCondition": "GLARE",
+      "tags": [
+        "glare",
+        "reflection",
+        "low_contrast"
+      ],
+      "crop": {
+        "mode": "FULL_IMAGE"
+      },
+      "expected": {
+        "liters": 59.47,
+        "totalPrice": 2313.4,
+        "pricePerLiter": 38.90
+      },
+      "notes": "Strong hand/phone reflection across display; low-contrast unit price (38.90)"
+    },
+    {
+      "id": "v1_013",
+      "fileName": "v1_013.jpg",
+      "sourceFile": "Test DS/CZ/e.jpg",
+      "fileSizeBytes": 113708,
+      "width": 1536,
+      "height": 2048,
+      "exifOrientation": 1,
+      "sha256": "aba68f62712f93fe9f45bb5849d4d359e948e182beea253fc9fe6e9ffa8ab2dd",
+      "pumpBrand": "GILBARCO",
+      "lightingCondition": "DAYLIGHT",
+      "tags": [
+        "daylight",
+        "backlit_lcd"
+      ],
+      "crop": {
+        "mode": "NORMALIZED_RECT",
+        "left": 0.25,
+        "top": 0.19,
+        "right": 0.98,
+        "bottom": 0.63
+      },
+      "expected": {
+        "liters": 215.69,
+        "totalPrice": 9900.0,
+        "pricePerLiter": 45.90
+      },
+      "notes": "Clean backlit Gilbarco display; 'Litrů' and 'Cena/litr Kč' above value"
+    },
+    {
+      "id": "v1_014",
+      "fileName": "v1_014.jpg",
+      "sourceFile": "Test DS/CZ/f.jpg",
+      "fileSizeBytes": 101734,
+      "width": 1536,
+      "height": 2048,
+      "exifOrientation": 1,
+      "sha256": "27fa2c6533837c063fe8938031fceefbaf45650fa70fac778906336ba9b869d0",
+      "pumpBrand": "GILBARCO",
+      "lightingCondition": "DAYLIGHT",
+      "tags": [
+        "daylight",
+        "backlit_lcd",
+        "tight_crop",
+        "clipped_unit"
+      ],
+      "crop": {
+        "mode": "FULL_IMAGE"
+      },
+      "expected": {
+        "liters": 148.36,
+        "totalPrice": 6809.7,
+        "pricePerLiter": 45.90
+      },
+      "notes": "Tight close-up; 'Litrů' partially clipped at right edge"
+    },
+    {
+      "id": "v1_015",
+      "fileName": "v1_015.jpeg",
+      "sourceFile": "Fotografie Pump/F8E4DBA1-4796-4C23-81B7-78D66DF7B1DC_1_105_c.jpeg",
+      "fileSizeBytes": 116189,
+      "width": 768,
+      "height": 1024,
+      "exifOrientation": 1,
+      "sha256": "6b69bd43a5e0735911c72f734803bdc4f832ddd6f7cfafcceaeddcc9dd4fded6",
+      "pumpBrand": "TATSUNO",
+      "lightingCondition": "ANGLED",
+      "tags": [
+        "daylight",
+        "angled",
+        "glowing_led",
+        "dual_display"
+      ],
+      "crop": {
+        "mode": "NORMALIZED_RECT",
+        "left": 0.18,
+        "top": 0.31,
+        "right": 0.78,
+        "bottom": 0.65
+      },
+      "expected": {
+        "liters": 51.51,
+        "totalPrice": 2209.8,
+        "pricePerLiter": 42.90
+      },
+      "notes": "Angled glowing LED TATSUNO with adjacent 0.0 display partially visible"
+    },
+    {
+      "id": "v1_016",
+      "fileName": "v1_016.jpg",
+      "sourceFile": "Fotografie Pump/fb79383c-cc37-4414-8809-0324cd01ac2c.jpg",
+      "fileSizeBytes": 342099,
+      "width": 1536,
+      "height": 2048,
+      "exifOrientation": 1,
+      "sha256": "46f5334914f358b255c647534805ad2dd4418bd8eb86310e7fea8068a12b07b1",
+      "pumpBrand": "TATSUNO",
+      "lightingCondition": "DAYLIGHT",
+      "tags": [
+        "daylight",
+        "glowing_led",
+        "ad_banner"
+      ],
+      "crop": {
+        "mode": "NORMALIZED_RECT",
+        "left": 0.00,
+        "top": 0.21,
+        "right": 0.81,
+        "bottom": 0.58
+      },
+      "expected": {
+        "liters": 40.75,
+        "totalPrice": 1691.1,
+        "pricePerLiter": 41.50
+      },
+      "notes": "Sharp daylight TATSUNO display with Red Bull ad below"
+    },
+    {
+      "id": "v1_017",
+      "fileName": "v1_017.jpg",
+      "sourceFile": "Test DS/CZ/g.jpg",
+      "fileSizeBytes": 101100,
+      "width": 1536,
+      "height": 2048,
+      "exifOrientation": 1,
+      "sha256": "5ffb54c70ee8473a59899154811c8086b3057bd9d5103236676d45c4aa495163",
+      "pumpBrand": "GILBARCO",
+      "lightingCondition": "DAYLIGHT",
+      "tags": [
+        "daylight",
+        "backlit_lcd",
+        "wide_shot"
+      ],
+      "crop": {
+        "mode": "NORMALIZED_RECT",
+        "left": 0.28,
+        "top": 0.35,
+        "right": 0.88,
+        "bottom": 0.70
+      },
+      "expected": {
+        "liters": 215.69,
+        "totalPrice": 9900.0,
+        "pricePerLiter": 45.90
+      },
+      "notes": "Wider framing of same refueling as v1_013"
+    },
+    {
+      "id": "v1_018",
+      "fileName": "v1_018.jpg",
+      "sourceFile": "Test DS/CZ/h.jpg",
+      "fileSizeBytes": 95820,
+      "width": 1536,
+      "height": 2048,
+      "exifOrientation": 1,
+      "sha256": "e4273270e8b2bc78a01ee21bb37dc966e2f10aedf9c3019c771e576ef50227d2",
+      "pumpBrand": "GILBARCO",
+      "lightingCondition": "DAYLIGHT",
+      "tags": [
+        "daylight",
+        "backlit_lcd",
+        "tight_crop",
+        "clipped_unit"
+      ],
+      "crop": {
+        "mode": "FULL_IMAGE"
+      },
+      "expected": {
+        "liters": 88.66,
+        "totalPrice": 4069.5,
+        "pricePerLiter": 45.90
+      },
+      "notes": "Very tight close-up; 'Kč' and 'Litrů' clipped at right edge"
+    },
+    {
+      "id": "v1_019",
+      "fileName": "v1_019.png",
+      "sourceFile": "Fotografie Pump/IMG_8651.png",
+      "fileSizeBytes": 1417171,
+      "width": 1170,
+      "height": 1542,
+      "exifOrientation": 1,
+      "sha256": "4813d89748cff1129f2b4bf5e8b2e8475690d60dc23e048d54e587fec2b9a66a",
+      "pumpBrand": "TATSUNO",
+      "lightingCondition": "GLARE",
+      "tags": [
+        "daylight",
+        "reflection",
+        "glowing_led",
+        "ad_banner"
+      ],
+      "crop": {
+        "mode": "NORMALIZED_RECT",
+        "left": 0.00,
+        "top": 0.21,
+        "right": 0.99,
+        "bottom": 0.71
+      },
+      "expected": {
+        "liters": 44.69,
+        "totalPrice": 1497.1,
+        "pricePerLiter": 33.50
+      },
+      "notes": "Daylight outdoor reflection over glowing white LED digits"
+    },
+    {
+      "id": "v1_020",
+      "fileName": "v1_020.png",
+      "sourceFile": "Fotografie Pump/IMG_8652.png",
+      "fileSizeBytes": 1542218,
+      "width": 1170,
+      "height": 1548,
+      "exifOrientation": 1,
+      "sha256": "4494c8204785ff386b674756498d90331033f446dde11fd47550bb9f9a4430eb",
+      "pumpBrand": "TATSUNO",
+      "lightingCondition": "NIGHT",
+      "tags": [
+        "night",
+        "glowing_led",
+        "glare_spot",
+        "ad_banner"
+      ],
+      "crop": {
+        "mode": "NORMALIZED_RECT",
+        "left": 0.00,
+        "top": 0.34,
+        "right": 0.80,
+        "bottom": 0.71
+      },
+      "expected": {
+        "liters": 5.42,
+        "totalPrice": 200.0,
+        "pricePerLiter": 36.90
+      },
+      "notes": "Night LED display with bright light-dot reflection left of 200.0; Pepsi ad below"
+    },
+    {
+      "id": "v1_021",
+      "fileName": "v1_021.png",
+      "sourceFile": "Fotografie Pump/IMG_8653.png",
+      "fileSizeBytes": 1327607,
+      "width": 1170,
+      "height": 1539,
+      "exifOrientation": 1,
+      "sha256": "668327ab6f87d97f622da07f6d3536443d26e2a0fb2235482027a3ec40d80d19",
+      "pumpBrand": "TATSUNO",
+      "lightingCondition": "NIGHT",
+      "tags": [
+        "night",
+        "glowing_led",
+        "ad_banner"
+      ],
+      "crop": {
+        "mode": "NORMALIZED_RECT",
+        "left": 0.03,
+        "top": 0.37,
+        "right": 0.78,
+        "bottom": 0.71
+      },
+      "expected": {
+        "liters": 16.90,
+        "totalPrice": 600.0,
+        "pricePerLiter": 35.50
+      },
+      "notes": "Night LED display with sharp digits; beverage ad below"
+    },
+    {
+      "id": "v1_022",
+      "fileName": "v1_022.png",
+      "sourceFile": "Fotografie Pump/IMG_8654.png",
+      "fileSizeBytes": 1036957,
+      "width": 1170,
+      "height": 1536,
+      "exifOrientation": 1,
+      "sha256": "d919972fb9e3b5c9f0c45d78f7527c8e1b10f11a037e848cec205ddb435264a4",
+      "pumpBrand": "TSG",
+      "lightingCondition": "DAYLIGHT",
+      "tags": [
+        "daylight",
+        "angled",
+        "wide_shot"
+      ],
+      "crop": {
+        "mode": "NORMALIZED_RECT",
+        "left": 0.22,
+        "top": 0.36,
+        "right": 0.73,
+        "bottom": 0.56
+      },
+      "expected": {
+        "liters": 7.52,
+        "totalPrice": 300.0,
+        "pricePerLiter": 39.90
+      },
+      "notes": "Daylight wide shot of TSG pump with 'celkem / výdej / cena' labels"
+    },
+    {
+      "id": "v1_023",
+      "fileName": "v1_023.jpg",
+      "sourceFile": "Fotografie Pump/IMG_8739.jpg",
+      "fileSizeBytes": 1447100,
+      "width": 2160,
+      "height": 2880,
+      "exifOrientation": 1,
+      "sha256": "c072e204443226ce03fbc393fc1c75859028b75a721669503df2ba182b192528",
+      "pumpBrand": "TATSUNO",
+      "lightingCondition": "NIGHT",
+      "tags": [
+        "night",
+        "glowing_led",
+        "glare_spot",
+        "ad_banner"
+      ],
+      "crop": {
+        "mode": "NORMALIZED_RECT",
+        "left": 0.04,
+        "top": 0.33,
+        "right": 0.84,
+        "bottom": 0.68
+      },
+      "expected": {
+        "liters": 25.00,
+        "totalPrice": 917.5,
+        "pricePerLiter": 36.70
+      },
+      "notes": "Night LED display with glare spot crossing the middle '1' in 917.5"
+    },
+    {
+      "id": "v1_024",
+      "fileName": "v1_024.jpg",
+      "sourceFile": "Test DS/CZ/Nepojmenované.jpg",
+      "fileSizeBytes": 30592,
+      "width": 946,
+      "height": 2047,
+      "exifOrientation": 1,
+      "sha256": "d4b441cd9f7f0c630f15ac98fae2172f65fbd5266d3127286612a73f88a2cdbd",
+      "pumpBrand": "WAYNE",
+      "lightingCondition": "LOW_CONTRAST",
+      "tags": [
+        "daylight",
+        "low_res",
+        "angled",
+        "letterboxed_screenshot"
+      ],
+      "crop": {
+        "mode": "NORMALIZED_RECT",
+        "left": 0.18,
+        "top": 0.45,
+        "right": 0.64,
+        "bottom": 0.58
+      },
+      "expected": {
+        "liters": 45.73,
+        "totalPrice": 1943.5,
+        "pricePerLiter": 42.50
+      },
+      "notes": "Low-res letterboxed phone screenshot of Wayne LCD; small unit price"
+    },
+    {
+      "id": "v1_025",
+      "fileName": "v1_025.jpg",
+      "sourceFile": "Test DS/CZ/Nepojmenované2.jpg",
+      "fileSizeBytes": 46266,
+      "width": 946,
+      "height": 2047,
+      "exifOrientation": 1,
+      "sha256": "145b020b244f0124dd0e0a7a9cec5963ae2d0e0ef0fa05b35917aa448fafa78e",
+      "pumpBrand": "WAYNE",
+      "lightingCondition": "DAYLIGHT",
+      "tags": [
+        "daylight",
+        "backlit_lcd",
+        "letterboxed_screenshot"
+      ],
+      "crop": {
+        "mode": "NORMALIZED_RECT",
+        "left": 0.14,
+        "top": 0.42,
+        "right": 0.86,
+        "bottom": 0.62
+      },
+      "expected": {
+        "liters": 37.69,
+        "totalPrice": 1564.1,
+        "pricePerLiter": 41.50
+      },
+      "notes": "Letterboxed phone screenshot of backlit Wayne LCD"
+    },
+    {
+      "id": "v1_026",
+      "fileName": "v1_026.jpg",
+      "sourceFile": "Fotografie Pump/rn_image_picker_lib_temp_03cf0567-1b8d-4305-94f5-361e782e0962.jpg",
+      "fileSizeBytes": 279454,
+      "width": 1500,
+      "height": 2000,
+      "exifOrientation": 1,
+      "sha256": "4c26320264f5d75ba8ceb97b0c9d2f830b51b21f451385e23affa0d66a467a7e",
+      "pumpBrand": "SCHLUMBERGER",
+      "lightingCondition": "GLARE",
+      "tags": [
+        "night",
+        "glare",
+        "reflection",
+        "scratched_glass",
+        "flip_digit",
+        "leading_zeros"
+      ],
+      "crop": {
+        "mode": "FULL_IMAGE"
+      },
+      "expected": {
+        "liters": 16.94,
+        "totalPrice": 625.1,
+        "pricePerLiter": 36.90
+      },
+      "notes": "Schlumberger flip-digit at night with leading zeros (0625,1 / 016,94), scratches, and 'stop cafe' reflection"
+    },
+    {
+      "id": "v1_027",
+      "fileName": "v1_027.jpg",
+      "sourceFile": "Fotografie Pump/rn_image_picker_lib_temp_35e9f03e-a6a7-4128-b872-b8a8fd541a96.jpg",
+      "fileSizeBytes": 256449,
+      "width": 1500,
+      "height": 2000,
+      "exifOrientation": 1,
+      "sha256": "c185180cf1e103a3b80470d07206271d23f2dfd4f4b1e7eecdc70671d77039b3",
+      "pumpBrand": "SCHLUMBERGER",
+      "lightingCondition": "GLARE",
+      "tags": [
+        "night",
+        "glare",
+        "reflection",
+        "scratched_glass",
+        "flip_digit",
+        "leading_zeros"
+      ],
+      "crop": {
+        "mode": "FULL_IMAGE"
+      },
+      "expected": {
+        "liters": 2.02,
+        "totalPrice": 74.5,
+        "pricePerLiter": 36.90
+      },
+      "notes": "Schlumberger flip-digit with leading zeros (0074,5 / 002,02), scratches, and reflection"
+    },
+    {
+      "id": "v1_028",
+      "fileName": "v1_028.jpg",
+      "sourceFile": "Fotografie Pump/rn_image_picker_lib_temp_83b37aaa-e921-4055-9a24-a762f5bcaee9.jpg",
+      "fileSizeBytes": 224990,
+      "width": 1500,
+      "height": 2000,
+      "exifOrientation": 1,
+      "sha256": "583f7d440046c11373fcfc6c1a9c027d87b0daf80c2273a9d77fd3330645fd56",
+      "pumpBrand": "SCHLUMBERGER",
+      "lightingCondition": "GLARE",
+      "tags": [
+        "night",
+        "glare",
+        "reflection",
+        "scratched_glass",
+        "flip_digit",
+        "leading_zeros"
+      ],
+      "crop": {
+        "mode": "FULL_IMAGE"
+      },
+      "expected": {
+        "liters": 7.23,
+        "totalPrice": 266.8,
+        "pricePerLiter": 36.90
+      },
+      "notes": "Schlumberger flip-digit with leading zeros (0266,8 / 007,23), scratches, and reflection"
+    },
+    {
+      "id": "v1_029",
+      "fileName": "v1_029.jpg",
+      "sourceFile": "Fotografie Pump/rn_image_picker_lib_temp_8668221f-41fb-4b90-a467-5961e47df837.jpg",
+      "fileSizeBytes": 239298,
+      "width": 1500,
+      "height": 2000,
+      "exifOrientation": 1,
+      "sha256": "8620c790abc0b94f4193c8f100238bffaa893048551d15a5ce4fae650c401cbb",
+      "pumpBrand": "SCHLUMBERGER",
+      "lightingCondition": "GLARE",
+      "tags": [
+        "night",
+        "glare",
+        "reflection",
+        "scratched_glass",
+        "flip_digit",
+        "leading_zeros"
+      ],
+      "crop": {
+        "mode": "FULL_IMAGE"
+      },
+      "expected": {
+        "liters": 15.60,
+        "totalPrice": 575.6,
+        "pricePerLiter": 36.90
+      },
+      "notes": "Schlumberger flip-digit with leading zeros (0575,6 / 015,60), scratches, and reflection"
+    },
+    {
+      "id": "v1_030",
+      "fileName": "v1_030.jpg",
+      "sourceFile": "Fotografie Pump/rn_image_picker_lib_temp_9629306b-356f-4745-894f-075148db14f2.jpg",
+      "fileSizeBytes": 288099,
+      "width": 1500,
+      "height": 2000,
+      "exifOrientation": 1,
+      "sha256": "0cca16d9f9f79e25ed4165e0fce4704a4fb20453de968a6535b741b4d38d8fad",
+      "pumpBrand": "SCHLUMBERGER",
+      "lightingCondition": "GLARE",
+      "tags": [
+        "night",
+        "glare",
+        "reflection",
+        "scratched_glass",
+        "flip_digit",
+        "leading_zeros"
+      ],
+      "crop": {
+        "mode": "FULL_IMAGE"
+      },
+      "expected": {
+        "liters": 11.57,
+        "totalPrice": 426.9,
+        "pricePerLiter": 36.90
+      },
+      "notes": "Schlumberger flip-digit with leading zeros (0426,9 / 011,57), scratches, and reflection"
+    },
+    {
+      "id": "v1_031",
+      "fileName": "v1_031.jpg",
+      "sourceFile": "Fotografie Pump/rn_image_picker_lib_temp_c0600085-479c-4d37-8157-bf0b1ef92960.jpg",
+      "fileSizeBytes": 253136,
+      "width": 1500,
+      "height": 2000,
+      "exifOrientation": 1,
+      "sha256": "c34d5d8c82e72fc63ee34c6cbbc1142e03d6629b629bc170ca4634875406d71c",
+      "pumpBrand": "SCHLUMBERGER",
+      "lightingCondition": "GLARE",
+      "tags": [
+        "night",
+        "glare",
+        "reflection",
+        "scratched_glass",
+        "flip_digit",
+        "leading_zeros"
+      ],
+      "crop": {
+        "mode": "FULL_IMAGE"
+      },
+      "expected": {
+        "liters": 5.63,
+        "totalPrice": 207.7,
+        "pricePerLiter": 36.90
+      },
+      "notes": "Schlumberger flip-digit with leading zeros (0207,7 / 005,63), scratches, and reflection"
+    }
+  ]
+}
