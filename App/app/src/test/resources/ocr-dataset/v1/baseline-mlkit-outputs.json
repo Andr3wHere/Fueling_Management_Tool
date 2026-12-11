@@ -1,0 +1,349 @@
+{
+    "datasetVersion":  "v1",
+    "measuredAt":  "2026-12-11T11:57:32.737+01:00",
+    "commitHash":  "950e715",
+    "device":  "Google Android SDK built for x86 (API 29)",
+    "outputs":  [
+                    {
+                        "sampleId":  "v1_001",
+                        "rawOcrText":  "25215 Kč\n45.90\nLm\nminimum 2L/5L\nKč/L",
+                        "baselineParsed":  {
+                                               "liters":  null,
+                                               "totalPrice":  2521.5,
+                                               "pricePerLiter":  null
+                                           },
+                        "errorCategory":  "MLKIT_CHAR_CONFUSION",
+                        "notes":  "ADAST LCD with mild sky/person reflection; includes \u0027minimum 2L/5L\u0027 text"
+                    },
+                    {
+                        "sampleId":  "v1_002",
+                        "rawOcrText":  "1\n18922Kč\n3992 L\n4740 KIL\nATATSUNO\n2\n1i476s\n3\n4",
+                        "baselineParsed":  {
+                                               "liters":  39.92,
+                                               "totalPrice":  1892.2,
+                                               "pricePerLiter":  47.4
+                                           },
+                        "errorCategory":  "NONE",
+                        "notes":  "High-contrast white LED display with red promo banner below"
+                    },
+                    {
+                        "sampleId":  "v1_003",
+                        "rawOcrText":  "MMQ\n5L\nRTNTGUNO\n2\n4527L\n470 Kč/L\n3",
+                        "baselineParsed":  {
+                                               "liters":  45.27,
+                                               "totalPrice":  2127.69,
+                                               "pricePerLiter":  47
+                                           },
+                        "errorCategory":  "MLKIT_CHAR_CONFUSION",
+                        "notes":  "Strong glare over final decimal digit of totalPrice (45.27 * 47.20 = 2136.74 -\u003e 2136.7; confirm vs 2136.1)"
+                    },
+                    {
+                        "sampleId":  "v1_004",
+                        "rawOcrText":  "CELKEM\n5000 Kč\nVÝDEJ 1488 e\nCENA ZA\n1e\n3350\nKč\n3\nMin. prutok 5 e/min\nMax prutok 50 /min\nNejmenšI odmēr 2\nDN 25- PN 25- V 0.47\nPro kapalná paliva\ns 14 10\n90-836\nWayneoRESSE",
+                        "baselineParsed":  {
+                                               "liters":  null,
+                                               "totalPrice":  500,
+                                               "pricePerLiter":  null
+                                           },
+                        "errorCategory":  "PARSER_REGEX_MISS",
+                        "notes":  "Heavy outdoor reflection and water spots on glass; script \u0027l\u0027 unit"
+                    },
+                    {
+                        "sampleId":  "v1_005",
+                        "rawOcrText":  "TROVAN\nOISTRIBU KOR PHa\nCHEMIS\nCSY A\nt00D55\nAE TROI OGICKY\nKč\nL\nKč\n2\nSIGO O\n699\nCELKEM\nOBJEM\nCENA 1L",
+                        "baselineParsed":  {
+                                               "liters":  null,
+                                               "totalPrice":  null,
+                                               "pricePerLiter":  null
+                                           },
+                        "errorCategory":  "MLKIT_CHAR_CONFUSION",
+                        "notes":  "Angled yellow pump with orange LCD; currency/unit labels placed on the left"
+                    },
+                    {
+                        "sampleId":  "v1_006",
+                        "rawOcrText":  "D20000 Kč\nI4090 Litrú\nCena/litr Kč\n48,90\nGILBARCO\nVmin:",
+                        "baselineParsed":  {
+                                               "liters":  null,
+                                               "totalPrice":  null,
+                                               "pricePerLiter":  null
+                                           },
+                        "errorCategory":  "PARSER_REGEX_MISS",
+                        "notes":  "Leading zeros (02000,0 / 0040,90), \u0027Litrů\u0027 label; 4 fuel prices on left and payment terminal below"
+                    },
+                    {
+                        "sampleId":  "v1_007",
+                        "rawOcrText":  "eFeCraDIESELTIR\nKč/L\n29H0\nerÉtra DIESEL A KčL 56474\nKč/L\nKč",
+                        "baselineParsed":  {
+                                               "liters":  null,
+                                               "totalPrice":  null,
+                                               "pricePerLiter":  null
+                                           },
+                        "errorCategory":  "MLKIT_CHAR_CONFUSION",
+                        "notes":  "Wide TIR dispenser shot; display shows two extra 51,90 Kč/L prices to the left"
+                    },
+                    {
+                        "sampleId":  "v1_008",
+                        "rawOcrText":  "hlumberger\ncelken\nvýdej\ncena\n73\nKč\nlitrů\nKč/litr\n-",
+                        "baselineParsed":  {
+                                               "liters":  null,
+                                               "totalPrice":  null,
+                                               "pricePerLiter":  null
+                                           },
+                        "errorCategory":  "MLKIT_CHAR_CONFUSION",
+                        "notes":  "Mechanical 7-segment flip-digit display with strong vehicle/person reflection"
+                    },
+                    {
+                        "sampleId":  "v1_009",
+                        "rawOcrText":  "hiumberger\nILA\ncelkem\nCena\nlitrů\nKč/ litr\nAETROLO",
+                        "baselineParsed":  {
+                                               "liters":  null,
+                                               "totalPrice":  null,
+                                               "pricePerLiter":  null
+                                           },
+                        "errorCategory":  "MLKIT_EMPTY",
+                        "notes":  "Mechanical flip-digit display with heavy mirrored text and person reflection"
+                    },
+                    {
+                        "sampleId":  "v1_010",
+                        "rawOcrText":  "TROLLOGICE\nRAHA\nSTITUZ\nOBJEM\nCENA\nNESTERI 1800\nINSTRUMENTOINTI OY\nTarmpere\nFnfand\nNEJMENšI ODMER2 dm\n00234 Ko\nvÝDEJNÍ PISTOLE\nH930\nCENA ZA LITR\nKč /e\nÀ",
+                        "baselineParsed":  {
+                                               "liters":  null,
+                                               "totalPrice":  null,
+                                               "pricePerLiter":  null
+                                           },
+                        "errorCategory":  "MLKIT_CHAR_CONFUSION",
+                        "notes":  "NESTERI 1800 with reflection; OBJEM (liters) appears above CENA (total)"
+                    },
+                    {
+                        "sampleId":  "v1_011",
+                        "rawOcrText":  "MMG\nAYSUuNO\ntitttt:\n18009 Kč\n5013L\n550 Kč/L",
+                        "baselineParsed":  {
+                                               "liters":  50.13,
+                                               "totalPrice":  1800.9,
+                                               "pricePerLiter":  55
+                                           },
+                        "errorCategory":  "MLKIT_CHAR_CONFUSION",
+                        "notes":  "Dual-display TATSUNO with adjacent 0.0 / 0.00 / 0.00 on right"
+                    },
+                    {
+                        "sampleId":  "v1_012",
+                        "rawOcrText":  "SUNG\nMMO\nATATSUNO\nL2B434Kč\n-FLI KčIL",
+                        "baselineParsed":  {
+                                               "liters":  null,
+                                               "totalPrice":  null,
+                                               "pricePerLiter":  null
+                                           },
+                        "errorCategory":  "MLKIT_CHAR_CONFUSION",
+                        "notes":  "Strong hand/phone reflection across display; low-contrast unit price (38.90)"
+                    },
+                    {
+                        "sampleId":  "v1_013",
+                        "rawOcrText":  "99000K\n2 15,69 Litrů\nCena/litr Kč\n45,90\nKč",
+                        "baselineParsed":  {
+                                               "liters":  null,
+                                               "totalPrice":  null,
+                                               "pricePerLiter":  null
+                                           },
+                        "errorCategory":  "PARSER_REGEX_MISS",
+                        "notes":  "Clean backlit Gilbarco display; \u0027Litrů\u0027 and \u0027Cena/litr Kč\u0027 above value"
+                    },
+                    {
+                        "sampleId":  "v1_014",
+                        "rawOcrText":  "148,36Litre\nCena/litr Kč\n45,90\nKč\nGILBARCO\nVEEDER-ROOT",
+                        "baselineParsed":  {
+                                               "liters":  null,
+                                               "totalPrice":  null,
+                                               "pricePerLiter":  null
+                                           },
+                        "errorCategory":  "PARSER_REGEX_MISS",
+                        "notes":  "Tight close-up; \u0027Litrů\u0027 partially clipped at right edge"
+                    },
+                    {
+                        "sampleId":  "v1_015",
+                        "rawOcrText":  "A TATSUNO\n22098 Kč\n5 I5 IL\n4290 Kč/L",
+                        "baselineParsed":  {
+                                               "liters":  51.51,
+                                               "totalPrice":  2209.8,
+                                               "pricePerLiter":  42.9
+                                           },
+                        "errorCategory":  "NONE",
+                        "notes":  "Angled glowing LED TATSUNO with adjacent 0.0 display partially visible"
+                    },
+                    {
+                        "sampleId":  "v1_016",
+                        "rawOcrText":  "1\n159 {KČ\n4075 L\nTATSUNO\n2\n4 150 KčIL",
+                        "baselineParsed":  {
+                                               "liters":  40.75,
+                                               "totalPrice":  1691.12,
+                                               "pricePerLiter":  41.5
+                                           },
+                        "errorCategory":  "MLKIT_CHAR_CONFUSION",
+                        "notes":  "Sharp daylight TATSUNO display with Red Bull ad below"
+                    },
+                    {
+                        "sampleId":  "v1_017",
+                        "rawOcrText":  "99000 Kč\n2 15,69 Litrů\nCena/litr Kč\n45,90",
+                        "baselineParsed":  {
+                                               "liters":  null,
+                                               "totalPrice":  9900,
+                                               "pricePerLiter":  null
+                                           },
+                        "errorCategory":  "PARSER_REGEX_MISS",
+                        "notes":  "Wider framing of same refueling as v1_013"
+                    },
+                    {
+                        "sampleId":  "v1_018",
+                        "rawOcrText":  "40695 Ke\nCena/litr Kč\n45,90\nGILBARCO\nLi",
+                        "baselineParsed":  {
+                                               "liters":  null,
+                                               "totalPrice":  null,
+                                               "pricePerLiter":  null
+                                           },
+                        "errorCategory":  "PARSER_REGEX_MISS",
+                        "notes":  "Very tight close-up; \u0027Kč\u0027 and \u0027Litrů\u0027 clipped at right edge"
+                    },
+                    {
+                        "sampleId":  "v1_019",
+                        "rawOcrText":  "1\nMMQ\n5L\nATGUNO\n2\n4911KčH\nH959L\n3350 Kč/L",
+                        "baselineParsed":  {
+                                               "liters":  null,
+                                               "totalPrice":  null,
+                                               "pricePerLiter":  33.5
+                                           },
+                        "errorCategory":  "MLKIT_CHAR_CONFUSION",
+                        "notes":  "Daylight outdoor reflection over glowing white LED digits"
+                    },
+                    {
+                        "sampleId":  "v1_020",
+                        "rawOcrText":  "TATSUNO\n2000K\nS42 L\n3690 Kč/L",
+                        "baselineParsed":  {
+                                               "liters":  null,
+                                               "totalPrice":  null,
+                                               "pricePerLiter":  36.9
+                                           },
+                        "errorCategory":  "MLKIT_CHAR_CONFUSION",
+                        "notes":  "Night LED display with bright light-dot reflection left of 200.0; Pepsi ad below"
+                    },
+                    {
+                        "sampleId":  "v1_021",
+                        "rawOcrText":  "1\nTATSUNO\n5000Kč\n{690\n3550 KčL",
+                        "baselineParsed":  {
+                                               "liters":  14.08,
+                                               "totalPrice":  500,
+                                               "pricePerLiter":  35.5
+                                           },
+                        "errorCategory":  "MLKIT_CHAR_CONFUSION",
+                        "notes":  "Night LED display with sharp digits; beverage ad below"
+                    },
+                    {
+                        "sampleId":  "v1_022",
+                        "rawOcrText":  "celkemn\nvýdej\ncena\n752\nKč\nlitrů\nB990 Kč/litr",
+                        "baselineParsed":  {
+                                               "liters":  null,
+                                               "totalPrice":  null,
+                                               "pricePerLiter":  null
+                                           },
+                        "errorCategory":  "MLKIT_CHAR_CONFUSION",
+                        "notes":  "Daylight wide shot of TSG pump with \u0027celkem / výdej / cena\u0027 labels"
+                    },
+                    {
+                        "sampleId":  "v1_023",
+                        "rawOcrText":  "MMQ\n2L\n1\n2940L\nTATSUNO\n9t15Kč\n2500L\n36.70 Kč/L",
+                        "baselineParsed":  {
+                                               "liters":  29.4,
+                                               "totalPrice":  1078.98,
+                                               "pricePerLiter":  36.7
+                                           },
+                        "errorCategory":  "PARSER_NOISE_COLLISION",
+                        "notes":  "Night LED display with glare spot crossing the middle \u00271\u0027 in 917.5"
+                    },
+                    {
+                        "sampleId":  "v1_024",
+                        "rawOcrText":  "3\n19435\n4573\nWayne\nKe y250 CENA ZA\nCELKEM Kč\nVÝDEJ",
+                        "baselineParsed":  {
+                                               "liters":  null,
+                                               "totalPrice":  null,
+                                               "pricePerLiter":  null
+                                           },
+                        "errorCategory":  "MLKIT_MISSING_UNIT",
+                        "notes":  "Low-res letterboxed phone screenshot of Wayne LCD; small unit price"
+                    },
+                    {
+                        "sampleId":  "v1_025",
+                        "rawOcrText":  "I564\nWayne\nKë 4 150\nCENA ZA\n12\nCELKEM Kč\nVÝDEJ e\nMuimenst odma 2\nROLOGI",
+                        "baselineParsed":  {
+                                               "liters":  null,
+                                               "totalPrice":  null,
+                                               "pricePerLiter":  null
+                                           },
+                        "errorCategory":  "MLKIT_CHAR_CONFUSION",
+                        "notes":  "Letterboxed phone screenshot of backlit Wayne LCD"
+                    },
+                    {
+                        "sampleId":  "v1_026",
+                        "rawOcrText":  "celkem\nqot\nKč\nvýdej4E9litřo\ncena.\nKč/litr\nSchlumberger",
+                        "baselineParsed":  {
+                                               "liters":  null,
+                                               "totalPrice":  null,
+                                               "pricePerLiter":  null
+                                           },
+                        "errorCategory":  "MLKIT_CHAR_CONFUSION",
+                        "notes":  "Schlumberger flip-digit at night with leading zeros (0625,1 / 016,94), scratches, and \u0027stop cafe\u0027 reflection"
+                    },
+                    {
+                        "sampleId":  "v1_027",
+                        "rawOcrText":  "celkem\ncena\nO45 Kë\nJitra.\n9690 Kč/litr\nSchlumberger",
+                        "baselineParsed":  {
+                                               "liters":  null,
+                                               "totalPrice":  null,
+                                               "pricePerLiter":  null
+                                           },
+                        "errorCategory":  "MLKIT_CHAR_CONFUSION",
+                        "notes":  "Schlumberger flip-digit with leading zeros (0074,5 / 002,02), scratches, and reflection"
+                    },
+                    {
+                        "sampleId":  "v1_028",
+                        "rawOcrText":  "elke,7EE.A Ke\nvýdej\ncena\nO12itrd\n69 0\nKč/litr\nSchlumberger",
+                        "baselineParsed":  {
+                                               "liters":  null,
+                                               "totalPrice":  null,
+                                               "pricePerLiter":  null
+                                           },
+                        "errorCategory":  "MLKIT_CHAR_CONFUSION",
+                        "notes":  "Schlumberger flip-digit with leading zeros (0266,8 / 007,23), scratches, and reflection"
+                    },
+                    {
+                        "sampleId":  "v1_029",
+                        "rawOcrText":  "celkem\nqote\n9t0\n575.E KE\nvýdej45Alitri\ncena 6.90 Kč/litr\nSchlumberger",
+                        "baselineParsed":  {
+                                               "liters":  null,
+                                               "totalPrice":  null,
+                                               "pricePerLiter":  null
+                                           },
+                        "errorCategory":  "MLKIT_CHAR_CONFUSION",
+                        "notes":  "Schlumberger flip-digit with leading zeros (0575,6 / 015,60), scratches, and reflection"
+                    },
+                    {
+                        "sampleId":  "v1_030",
+                        "rawOcrText":  "celkem\n046.9 Ke\nqote\n9to\nvýdej 115T\ncena\n690 KElitr\nSchlumberger",
+                        "baselineParsed":  {
+                                               "liters":  null,
+                                               "totalPrice":  null,
+                                               "pricePerLiter":  null
+                                           },
+                        "errorCategory":  "MLKIT_CHAR_CONFUSION",
+                        "notes":  "Schlumberger flip-digit with leading zeros (0426,9 / 011,57), scratches, and reflection"
+                    },
+                    {
+                        "sampleId":  "v1_031",
+                        "rawOcrText":  "elkem\nqote\nvýdej T56 litya,\ncena\nKč\nE9\nlitrů.\nKčlitr\nSchlumberger",
+                        "baselineParsed":  {
+                                               "liters":  null,
+                                               "totalPrice":  null,
+                                               "pricePerLiter":  null
+                                           },
+                        "errorCategory":  "MLKIT_CHAR_CONFUSION",
+                        "notes":  "Schlumberger flip-digit with leading zeros (0207,7 / 005,63), scratches, and reflection"
+                    }
+                ]
+}
