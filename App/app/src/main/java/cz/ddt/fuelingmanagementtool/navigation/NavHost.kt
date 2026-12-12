@@ -34,7 +34,6 @@ import androidx.compose.runtime.produceState
 import cz.ddt.fuelingmanagementtool.data.local.entity.FuelRecordEntity
 import kotlinx.coroutines.CancellationException
 import cz.ddt.fuelingmanagementtool.feature.vehicle.VehicleSaveStatus
-import cz.ddt.fuelingmanagementtool.feature.vehicle.sortVehiclesByLastFueling
 
 
 sealed class Screen(val route: String) {
@@ -122,7 +121,7 @@ fun AppNavigation() {
                 .mapValues { (_, dates) -> dates.max() }
 
             VehicleListScreen(
-                vehicles = sortVehiclesByLastFueling(vehicles, lastFuelingDates),
+                vehicles = vehicles,
                 lastFuelingDates = lastFuelingDates,
                 onAddVehicle = {
                     vehicleViewModel.clearSaveStatus()
