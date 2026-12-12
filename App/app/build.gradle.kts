@@ -35,6 +35,15 @@ android {
     buildFeatures {
         compose = true
     }
+    sourceSets {
+        getByName("test") {
+            kotlin.directories.add("src/sharedTest/java")
+        }
+        getByName("androidTest") {
+            kotlin.directories.add("src/sharedTest/java")
+            assets.directories.add("src/test/resources")
+        }
+    }
 }
 
 kotlin {
@@ -63,6 +72,7 @@ dependencies {
 
 
     testImplementation(libs.junit)
+    testImplementation(libs.org.json)
 
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
