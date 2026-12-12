@@ -123,6 +123,9 @@ fun AppNavigation() {
             VehicleListScreen(
                 vehicles = vehicles,
                 lastFuelingDates = lastFuelingDates,
+                onVehicleOrderChanged = { orderedIds ->
+                    vehicleViewModel.saveVehicleOrder(orderedIds)
+                },
                 onAddVehicle = {
                     vehicleViewModel.clearSaveStatus()
                     navController.navigate(Screen.AddVehicle.route)

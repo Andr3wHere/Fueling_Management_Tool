@@ -104,6 +104,9 @@ dependencies {
 
     // ML Kit
     implementation(libs.text.recognition)
+
+    // Přeskládání seznamu tažením (drag & drop)
+    implementation(libs.reorderable)
 }
 
 ksp {
