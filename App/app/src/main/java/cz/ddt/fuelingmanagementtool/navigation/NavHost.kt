@@ -230,7 +230,7 @@ fun AppNavigation() {
                         }
                     }
                 },
-                onSave = { date, liters, price, unitPrice, isFullTank ->
+                onSave = { date, liters, price, unitPrice, isFullTank, odometerKm ->
                     if (vehicleId != null) {
                         fuelRecordViewModel.saveRecord(
                             date = date,
@@ -238,7 +238,8 @@ fun AppNavigation() {
                             price = price,
                             unitPrice = unitPrice,
                             vehicleId = vehicleId,
-                            isFullTank = isFullTank
+                            isFullTank = isFullTank,
+                            odometerKm = odometerKm
                         )
                     }
                 },
@@ -299,12 +300,13 @@ fun AppNavigation() {
                         initialPrice = formatRecordInput(record.totalPriceHalers),
                         initialUnitPrice = formatRecordInput(record.unitPriceHalersPerLitre),
                         initialFullTank = record.isFullTank,
+                        initialOdometer = record.odometerKm?.toString().orEmpty(),
                         isSaving = saving,
                         isDeleting = deleting,
                         onDelete = { editViewModel.deleteRecord(record) },
                         saveError = error,
                         onBack = { navController.popBackStack() },
-                        onSave = { date, liters, price, unitPrice, isFullTank ->
+                        onSave = { date, liters, price, unitPrice, isFullTank, odometerKm ->
                             editViewModel.saveRecord(
                                 date = date,
                                 liters = liters,
@@ -312,7 +314,8 @@ fun AppNavigation() {
                                 unitPrice = unitPrice,
                                 vehicleId = vehicleId,
                                 originalRecord = record,
-                                isFullTank = isFullTank
+                                isFullTank = isFullTank,
+                                odometerKm = odometerKm
                             )
                         }
                     )
