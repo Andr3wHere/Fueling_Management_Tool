@@ -32,7 +32,7 @@ class EditFuelRecordValidationTest {
             FuelingManagementToolTheme(dynamicColor = false) {
                 EditFuelRecordScreen(
                     initialDate = "18.10.2026",
-                    onSave = { _, _, _, _, _ -> saveCalled = true }
+                    onSave = { _, _, _, _, _, _ -> saveCalled = true }
                 )
             }
         }
@@ -57,7 +57,7 @@ class EditFuelRecordValidationTest {
                     initialDate = "18.10.2026",
                     initialLiters = "42,5",
                     initialPrice = "1520",
-                    onSave = { _, _, _, _, _ -> saveCalled = true }
+                    onSave = { _, _, _, _, _, _ -> saveCalled = true }
                 )
             }
         }
@@ -108,7 +108,7 @@ class EditFuelRecordValidationTest {
                     initialDate = "18.10.2026",
                     initialLiters = "42,5",
                     initialPrice = "1520",
-                    onSave = { _, _, _, _, _ -> saveCalled = true }
+                    onSave = { _, _, _, _, _, _ -> saveCalled = true }
                 )
             }
         }
@@ -134,7 +134,7 @@ class EditFuelRecordValidationTest {
                     initialDate = "18.10.2026",
                     initialLiters = "42,5",
                     initialPrice = "1520",
-                    onSave = { _, _, price, _, _ ->
+                    onSave = { _, _, price, _, _, _ ->
                         saveCalled = true
                         savedPrice = price
                     }

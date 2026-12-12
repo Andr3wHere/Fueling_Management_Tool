@@ -75,8 +75,8 @@ enum class FuelRecordFormMode {
 @Composable
 fun EditFuelRecordScreen(
     mode: FuelRecordFormMode = FuelRecordFormMode.MANUAL_CREATE,
-    onSave: (String, String, String, String, Boolean) -> Unit =
-        { _, _, _, _, _ -> },
+    onSave: (String, String, String, String, Boolean, String) -> Unit =
+        { _, _, _, _, _, _ -> },
     onBack: () -> Unit = {},
     onRetakePhoto: () -> Unit = {},
     onDiscard: () -> Unit = onBack,
@@ -86,6 +86,7 @@ fun EditFuelRecordScreen(
     initialPrice: String = "",
     initialUnitPrice: String = "",
     initialFullTank: Boolean = true,
+    initialOdometer: String = "",
     recordTime: String = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")),
     gpsLocation: String = "ORLEN Benzina",
     isSaving: Boolean = false,
@@ -141,6 +142,10 @@ fun EditFuelRecordScreen(
         mutableStateOf(initialFullTank)
     }
 
+    var odometer by remember(initialOdometer) {
+        mutableStateOf(initialOdometer)
+    }
+
     var submitted by remember {
         mutableStateOf(false)
     }
@@ -150,11 +155,13 @@ fun EditFuelRecordScreen(
     val formValidation = validateFuelRecordForm(
         liters = liters,
         totalPrice = price,
-        unitPrice = unitPrice
+        unitPrice = unitPrice,
+        odometer = odometer
     )
     val litersError = formValidation.liters.visibleFieldErrorMessage(submitted)
     val priceError = formValidation.totalPrice.visibleFieldErrorMessage(submitted)
     val unitPriceError = formValidation.unitPrice.visibleFieldErrorMessage(submitted)
+    val odometerError = formValidation.odometer.visibleFieldErrorMessage()
 
     fun updateUnitPrice(
         currentLiters: String = liters,
@@ -376,12 +383,38 @@ fun EditFuelRecordScreen(
                             suffix = { Text("Kč/l") },
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Decimal,
-                                imeAction = ImeAction.Done
+                                imeAction = ImeAction.Next
                             ),
                             singleLine = true,
                             enabled = !isBusy,
                             isError = unitPriceError != null,
                             supportingText = unitPriceError?.let { error ->
+                                { Text(text = error) }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Text(
+                            "Stav odometru (nepovinné)",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+
+                        OutlinedTextField(
+                            value = odometer,
+                            onValueChange = { odometer = it },
+                            placeholder = {
+                                Text("Např. 125 000")
+                            },
+                            suffix = { Text("km") },
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Number,
+                                imeAction = ImeAction.Done
+                            ),
+                            singleLine = true,
+                            enabled = !isBusy,
+                            isError = odometerError != null,
+                            supportingText = odometerError?.let { error ->
                                 { Text(text = error) }
                             },
                             modifier = Modifier.fillMaxWidth()
@@ -521,7 +554,8 @@ fun EditFuelRecordScreen(
                                 liters,
                                 price,
                                 unitPrice,
-                                fullTank
+                                fullTank,
+                                odometer
                             )
                         }
                     },
@@ -687,7 +721,8 @@ private fun EditFuelRecordLightPreview() {
             mode = FuelRecordFormMode.CAMERA_CREATE,
             initialDate = "18.10.2026",
             initialLiters = "42,5",
-            initialPrice = "1520"
+            initialPrice = "1520",
+            initialOdometer = "125000"
         )
     }
 }
@@ -707,7 +742,8 @@ private fun EditFuelRecordDarkPreview() {
             mode = FuelRecordFormMode.CAMERA_CREATE,
             initialDate = "18.10.2026",
             initialLiters = "42,5",
-            initialPrice = "1520"
+            initialPrice = "1520",
+            initialOdometer = "125000"
         )
     }
 }
