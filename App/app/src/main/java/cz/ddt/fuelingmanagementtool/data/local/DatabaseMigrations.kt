@@ -139,3 +139,11 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
         db.execSQL("CREATE INDEX index_fuel_records_vehicleId ON fuel_records(vehicleId)")
     }
 }
+
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "ALTER TABLE fuel_records ADD COLUMN odometerKm INTEGER"
+        )
+    }
+}

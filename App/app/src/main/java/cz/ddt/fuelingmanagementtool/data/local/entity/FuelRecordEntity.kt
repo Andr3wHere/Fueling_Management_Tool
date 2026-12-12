@@ -28,5 +28,6 @@ data class FuelRecordEntity(
     val unitPriceHalersPerLitre: Long,
     val vehicleId: Long,
     @ColumnInfo(defaultValue = "0")
-    val isFullTank: Boolean = false
+    val isFullTank: Boolean = false,
+    val odometerKm: Int? = null
 )
