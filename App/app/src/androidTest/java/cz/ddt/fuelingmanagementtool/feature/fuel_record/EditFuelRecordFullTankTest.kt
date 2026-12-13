@@ -29,7 +29,7 @@ class EditFuelRecordFullTankTest {
                     initialDate = "18.10.2026",
                     initialLiters = "42,5",
                     initialPrice = "1520",
-                    onSave = { _, _, _, _, fullTank -> savedFullTank = fullTank }
+                    onSave = { _, _, _, _, fullTank, _ -> savedFullTank = fullTank }
                 )
             }
         }
@@ -55,7 +55,7 @@ class EditFuelRecordFullTankTest {
                     initialDate = "18.10.2026",
                     initialLiters = "42,5",
                     initialPrice = "1520",
-                    onSave = { _, _, _, _, fullTank -> savedFullTank = fullTank }
+                    onSave = { _, _, _, _, fullTank, _ -> savedFullTank = fullTank }
                 )
             }
         }
@@ -84,7 +84,7 @@ class EditFuelRecordFullTankTest {
                     initialLiters = "42,5",
                     initialPrice = "1520",
                     initialFullTank = false,
-                    onSave = { _, _, _, _, fullTank -> savedFullTank = fullTank }
+                    onSave = { _, _, _, _, fullTank, _ -> savedFullTank = fullTank }
                 )
             }
         }
@@ -112,7 +112,7 @@ class EditFuelRecordFullTankTest {
                     initialLiters = "42,5",
                     initialPrice = "1520",
                     initialFullTank = false,
-                    onSave = { _, _, _, _, fullTank -> savedFullTank = fullTank }
+                    onSave = { _, _, _, _, fullTank, _ -> savedFullTank = fullTank }
                 )
             }
         }

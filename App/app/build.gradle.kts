@@ -14,8 +14,8 @@ android {
         applicationId = "cz.ddt.fuelingmanagementtool"
         minSdk = 29
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.2"
+        versionCode = 4
+        versionName = "0.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -35,8 +35,17 @@ android {
     buildFeatures {
         compose = true
     }
+    sourceSets {
+        getByName("test") {
+            kotlin.directories.add("src/sharedTest/java")
+        }
+        getByName("androidTest") {
+            kotlin.directories.add("src/sharedTest/java")
+            assets.directories.add("src/test/resources")
+            assets.directories.add("schemas")
+        }
+    }
 }
-
 kotlin {
     jvmToolchain(11)
 }
@@ -63,6 +72,7 @@ dependencies {
 
 
     testImplementation(libs.junit)
+    testImplementation(libs.org.json)
 
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
@@ -76,6 +86,9 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+    androidTestImplementation(libs.androidx.room.testing)
+    // Sjednocení verze kotlinx-serialization-core pro androidTest (navigation-compose vs. room-testing)
+    debugImplementation(libs.kotlinx.serialization.core)
 
     // Coroutines
     implementation(libs.kotlinx.coroutines.core)
@@ -94,6 +107,9 @@ dependencies {
 
     // ML Kit
     implementation(libs.text.recognition)
+
+    // Přeskládání seznamu tažením (drag & drop)
+    implementation(libs.reorderable)
 }
 
 ksp {

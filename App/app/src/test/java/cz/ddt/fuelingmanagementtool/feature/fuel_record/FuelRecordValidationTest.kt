@@ -168,4 +168,101 @@ class FuelRecordValidationTest {
             )
         }
     }
+
+    @Test
+    fun validateOdometerInput_emptyAndWhitespaceReturnValidNull() {
+        val inputs = listOf("", "   ", "\u00A0", "\u202F", "\t\n")
+        for (input in inputs) {
+            assertEquals(
+                "Expected Valid(null) for '$input'",
+                OdometerValidationResult.Valid(null),
+                validateOdometerInput(input)
+            )
+        }
+    }
+
+    @Test
+    fun validateOdometerInput_validPositiveIntegersReturnIntValue() {
+        val cases = listOf(
+            "1" to 1,
+            "123456" to 123456,
+            " 150 000 " to 150000,
+            "150\u00A0000" to 150000,
+            Int.MAX_VALUE.toString() to Int.MAX_VALUE
+        )
+        for ((input, expected) in cases) {
+            assertEquals(
+                "Expected Valid($expected) for '$input'",
+                OdometerValidationResult.Valid(expected),
+                validateOdometerInput(input)
+            )
+        }
+    }
+
+    @Test
+    fun validateOdometerInput_zeroAndNegativeReturnNonPositive() {
+        val inputs = listOf("0", "-0", "-1", "-150000", "- 5", "-99999999999999999999")
+        for (input in inputs) {
+            assertEquals(
+                "Expected NON_POSITIVE for '$input'",
+                OdometerValidationResult.Invalid(OdometerError.NON_POSITIVE),
+                validateOdometerInput(input)
+            )
+        }
+    }
+
+    @Test
+    fun validateOdometerInput_nonIntegerAndInvalidFormatsReturnInvalidFormat() {
+        val inputs = listOf(
+            "123.5",
+            "123,5",
+            "123.0",
+            "123,0",
+            "0.5",
+            "-12.5",
+            "abc",
+            "123km",
+            "+100",
+            "1e5",
+            "-"
+        )
+        for (input in inputs) {
+            assertEquals(
+                "Expected INVALID_FORMAT for '$input'",
+                OdometerValidationResult.Invalid(OdometerError.INVALID_FORMAT),
+                validateOdometerInput(input)
+            )
+        }
+    }
+
+    @Test
+    fun validateOdometerInput_overflowValueReturnsTooLarge() {
+        assertEquals(
+            OdometerValidationResult.Invalid(OdometerError.TOO_LARGE),
+            validateOdometerInput((Int.MAX_VALUE.toLong() + 1L).toString())
+        )
+        assertEquals(
+            OdometerValidationResult.Invalid(OdometerError.TOO_LARGE),
+            validateOdometerInput("99999999999999999999")
+        )
+    }
+
+    @Test
+    fun validateFuelRecordForm_includesOdometerValidation() {
+        assertTrue(validateFuelRecordForm("42,5", "1 520", "35,76", "").isValid)
+        assertTrue(validateFuelRecordForm("42,5", "1 520", "35,76", "125000").isValid)
+        assertFalse(validateFuelRecordForm("42,5", "1 520", "35,76", "-10").isValid)
+        assertFalse(validateFuelRecordForm("42,5", "1 520", "35,76", "0").isValid)
+        assertFalse(validateFuelRecordForm("42,5", "1 520", "35,76", "125.5").isValid)
+        assertFalse(validateFuelRecordForm("42,5", "1 520", "35,76", "125,5").isValid)
+    }
+
+    @Test
+    fun odometerErrorMessagesAreDistinct() {
+        val fieldMessages = OdometerError.entries.map { it.toFieldErrorMessage() }
+        assertEquals(OdometerError.entries.size, fieldMessages.toSet().size)
+
+        val saveMessages = OdometerError.entries.map { it.toSaveErrorMessage() }
+        assertEquals(OdometerError.entries.size, saveMessages.toSet().size)
+    }
 }

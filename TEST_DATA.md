@@ -13,6 +13,7 @@ Nic se nespouští ručně, stačí otevřít debug verzi aplikace.
 
 1. Na emulátoru otevřete **Nastavení → Aplikace → Fueling Management Tool → Úložiště → Vymazat úložiště**.
     - Případně v terminálu: `adb shell pm clear cz.ddt.fuelingmanagementtool`
+    - Pokud terminál hlásí `command not found: adb`, použijte celou cestu: `~/Library/Android/sdk/platform-tools/adb shell pm clear cz.ddt.fuelingmanagementtool` (macOS).
 2. Otevřete aplikaci **ikonou v emulátoru** (ne tlačítkem Run v Android Studiu – reinstalace může obnovit zálohovaná data). Databáze je prázdná, seed ji naplní.
 3. Kontrola v Logcatu (filtr `tag:TestDataSeed`): zpráva „Databáze byla prázdná – testovací data vložena.“
 
@@ -33,13 +34,16 @@ Nic se nespouští ručně, stačí otevřít debug verzi aplikace.
 
 Pokryté krajní případy:
 
-- **Vozidla bez tankování:** Audi A4 a Renault Clio. Musí být na konci seznamu, abecedně.
-- **Shodné datum posledního tankování:** Škoda Octavia a Toyota Yaris. Řadí se abecedně podle českých pravidel, takže **Škoda musí být před Toyotou**.
-- **Různá data napříč měsíci:** od 2 dnů do cca 5 měsíců. Ověřuje sestupné řazení.
+- **Uživatelské pořadí (SCRUM-112):** vozidla se do databáze vkládají v jiném pořadí, než mají nastavené `sortOrder`. Správné pořadí na obrazovce tak ověřuje, že se řadí podle uloženého uživatelského pořadí, ne podle ID.
+- **Vozidla bez tankování:** Audi A4 a Renault Clio (na kartě „Datum: —“).
+- **Shodné datum posledního tankování:** Škoda Octavia a Toyota Yaris.
+- **Různá data napříč měsíci:** od 2 dnů do cca 5 měsíců.
 - **Scrollování:** 8 karet vozidel na obrazovce „Moje vozidla“ a 55 záznamů v přehledu tankování.
 - **Příznak plného tankování:** každé třetí tankování je neúplné, ostatní jsou s plnou nádrží (39 plných, 16 neúplných).
 
 ## Očekávané pořadí na obrazovce „Moje vozidla“
+
+Výchozí pořadí určuje sloupec `sortOrder` (0 = první nahoře), který nastaví seed skript. Uživatel ho může změnit přetažením karet (podržet kartu a táhnout) a nové pořadí zůstane uloženo i po restartu aplikace. Výchozí pořadí obnovíte vyčištěním dat (viz výše).
 
 1. Škoda Octavia
 2. Toyota Yaris

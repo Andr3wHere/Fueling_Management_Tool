@@ -3,6 +3,10 @@ package cz.ddt.fuelingmanagementtool.data.local
 
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import cz.ddt.fuelingmanagementtool.data.local.entity.FuelType
+import cz.ddt.fuelingmanagementtool.data.local.entity.VehicleEntity
+import cz.ddt.fuelingmanagementtool.feature.vehicle.sortVehiclesByLastFueling
+import java.time.LocalDate
 
 val MIGRATION_2_3 = object : Migration(2, 3) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -137,5 +141,61 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
         db.execSQL("DROP TABLE fuel_records")
         db.execSQL("ALTER TABLE fuel_records_new RENAME TO fuel_records")
         db.execSQL("CREATE INDEX index_fuel_records_vehicleId ON fuel_records(vehicleId)")
+    }
+}
+
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "ALTER TABLE fuel_records ADD COLUMN odometerKm INTEGER"
+        )
+    }
+}
+
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "ALTER TABLE vehicles ADD COLUMN sortOrder INTEGER NOT NULL DEFAULT 0"
+        )
+
+        // Načteme stávající vozidla včetně data posledního tankování,
+        // aby po aktualizaci zůstalo stejné pořadí, jaké uživatel viděl dosud.
+        val vehicles = mutableListOf<VehicleEntity>()
+        val lastFuelingDates = mutableMapOf<Long, LocalDate>()
+
+        db.query(
+            """
+            SELECT v.id, v.name, v.primaryFuelType, v.secondaryFuelType,
+                   MAX(f.date) AS lastDate
+            FROM vehicles AS v
+            LEFT JOIN fuel_records AS f ON f.vehicleId = v.id
+            GROUP BY v.id
+            """.trimIndent()
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(0)
+                vehicles.add(
+                    VehicleEntity(
+                        id = id,
+                        name = cursor.getString(1),
+                        primaryFuelType = FuelType.valueOf(cursor.getString(2)),
+                        secondaryFuelType = if (cursor.isNull(3)) null
+                        else FuelType.valueOf(cursor.getString(3))
+                    )
+                )
+                if (!cursor.isNull(4)) {
+                    lastFuelingDates[id] = LocalDate.ofEpochDay(cursor.getLong(4))
+                }
+            }
+        }
+
+        // Stejná logika jako dosavadní automatické řazení -> pořadí 0, 1, 2, ...
+        sortVehiclesByLastFueling(vehicles, lastFuelingDates)
+            .forEachIndexed { index, vehicle ->
+                db.execSQL(
+                    "UPDATE vehicles SET sortOrder = ? WHERE id = ?",
+                    arrayOf<Any>(index, vehicle.id)
+                )
+            }
     }
 }

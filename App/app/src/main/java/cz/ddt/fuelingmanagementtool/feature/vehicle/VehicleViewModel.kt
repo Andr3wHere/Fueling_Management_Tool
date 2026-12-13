@@ -65,6 +65,13 @@ class VehicleViewModel @Inject constructor(
             repository.deleteVehicle(vehicle)
         }
     }
+
+
+    fun saveVehicleOrder(orderedVehicleIds: List<Long>) {
+        viewModelScope.launch {
+            repository.updateVehicleOrder(orderedVehicleIds)
+        }
+    }
 }
 enum class VehicleSaveStatus {
     IDLE, SAVING, SAVED, FAILED

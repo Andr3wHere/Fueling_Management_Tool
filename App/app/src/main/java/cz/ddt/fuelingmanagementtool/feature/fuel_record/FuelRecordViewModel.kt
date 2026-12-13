@@ -57,7 +57,8 @@ class FuelRecordViewModel @Inject constructor(
         unitPrice: String,
         vehicleId: Long,
         originalRecord: FuelRecordEntity? = null,
-        isFullTank: Boolean = originalRecord?.isFullTank ?: false
+        isFullTank: Boolean = originalRecord?.isFullTank ?: false,
+        odometerKm: String = originalRecord?.odometerKm?.toString().orEmpty()
     ) {
         if (_isSaving.value || _isDeleting.value) return
 
@@ -74,7 +75,8 @@ class FuelRecordViewModel @Inject constructor(
         val validation = validateFuelRecordForm(
             liters = liters,
             totalPrice = price,
-            unitPrice = unitPrice
+            unitPrice = unitPrice,
+            odometer = odometerKm
         )
 
         val volume = when (val result = validation.liters) {
@@ -101,6 +103,14 @@ class FuelRecordViewModel @Inject constructor(
             }
         }
 
+        val parsedOdometerKm = when (val result = validation.odometer) {
+            is OdometerValidationResult.Valid -> result.value
+            is OdometerValidationResult.Invalid -> {
+                _saveError.value = result.error.toSaveErrorMessage()
+                return
+            }
+        }
+
         _isSaving.value = true
 
         viewModelScope.launch {
@@ -113,7 +123,8 @@ class FuelRecordViewModel @Inject constructor(
                             totalPriceHalers = totalPrice,
                             unitPriceHalersPerLitre = unitPriceValue,
                             vehicleId = vehicleId,
-                            isFullTank = isFullTank
+                            isFullTank = isFullTank,
+                            odometerKm = parsedOdometerKm
                         )
                     )
                 } else {
@@ -122,7 +133,8 @@ class FuelRecordViewModel @Inject constructor(
                         volumeCentilitres = volume,
                         totalPriceHalers = totalPrice,
                         unitPriceHalersPerLitre = unitPriceValue,
-                        isFullTank = isFullTank
+                        isFullTank = isFullTank,
+                        odometerKm = parsedOdometerKm
                     )
 
                     if (fuelRecordRepository.updateRecord(updatedRecord) == 0) {

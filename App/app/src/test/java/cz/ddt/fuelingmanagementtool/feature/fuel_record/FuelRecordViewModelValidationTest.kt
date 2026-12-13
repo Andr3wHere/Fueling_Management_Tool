@@ -196,6 +196,92 @@ class FuelRecordViewModelValidationTest {
         assertEquals(4250L, fakeDao.updatedRecords.single().volumeCentilitres)
     }
 
+    @Test
+    fun saveRecord_rejectsInvalidOdometerAndDoesNotPersist() = runTest(testDispatcher) {
+        val cases = listOf(
+            "-1" to OdometerError.NON_POSITIVE,
+            "-125000" to OdometerError.NON_POSITIVE,
+            "0" to OdometerError.NON_POSITIVE,
+            "123.5" to OdometerError.INVALID_FORMAT,
+            "123,5" to OdometerError.INVALID_FORMAT,
+            "abc" to OdometerError.INVALID_FORMAT,
+            "99999999999999" to OdometerError.TOO_LARGE
+        )
+
+        for ((odometerInput, expectedError) in cases) {
+            viewModel.saveRecord(
+                date = "2026-12-04",
+                liters = "42,5",
+                price = "1520",
+                unitPrice = "35,76",
+                vehicleId = 7L,
+                odometerKm = odometerInput
+            )
+            advanceUntilIdle()
+
+            assertEquals(expectedError.toSaveErrorMessage(), viewModel.saveError.value)
+            assertFalse(viewModel.saveSuccessful.value)
+            assertTrue(fakeDao.insertedRecords.isEmpty())
+        }
+    }
+
+    @Test
+    fun saveRecord_persistsOptionalAndValidOdometerAndSupportsClearing() = runTest(testDispatcher) {
+        viewModel.saveRecord(
+            date = "2026-12-04",
+            liters = "42,5",
+            price = "1520",
+            unitPrice = "35,76",
+            vehicleId = 7L,
+            odometerKm = ""
+        )
+        advanceUntilIdle()
+
+        assertNull(viewModel.saveError.value)
+        assertTrue(viewModel.saveSuccessful.value)
+        assertNull(fakeDao.insertedRecords.last().odometerKm)
+
+        viewModel.saveRecord(
+            date = "2026-12-05",
+            liters = "42,5",
+            price = "1520",
+            unitPrice = "35,76",
+            vehicleId = 7L,
+            odometerKm = "123 456"
+        )
+        advanceUntilIdle()
+
+        assertNull(viewModel.saveError.value)
+        assertTrue(viewModel.saveSuccessful.value)
+        val savedWithOdometer = fakeDao.insertedRecords.last()
+        assertEquals(123456, savedWithOdometer.odometerKm)
+
+        // Update without specifying odometerKm preserves existing value
+        viewModel.saveRecord(
+            date = "2026-12-05",
+            liters = "43,0",
+            price = "1540",
+            unitPrice = "35,81",
+            vehicleId = 7L,
+            originalRecord = savedWithOdometer
+        )
+        advanceUntilIdle()
+        assertEquals(123456, fakeDao.updatedRecords.last().odometerKm)
+
+        // Update with empty odometerKm clears it back to null
+        viewModel.saveRecord(
+            date = "2026-12-05",
+            liters = "43,0",
+            price = "1540",
+            unitPrice = "35,81",
+            vehicleId = 7L,
+            originalRecord = savedWithOdometer,
+            odometerKm = ""
+        )
+        advanceUntilIdle()
+        assertNull(fakeDao.updatedRecords.last().odometerKm)
+    }
+
     private class FakeFuelRecordDao : FuelRecordDao {
         private val recordsFlow = MutableStateFlow<List<FuelRecordEntity>>(emptyList())
         val insertedRecords = mutableListOf<FuelRecordEntity>()
