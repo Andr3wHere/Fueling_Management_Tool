@@ -54,8 +54,7 @@ dependencies {
     // Hilt
     implementation(libs.hilt.android)
     ksp(libs.hilt.android.compiler)
-    debugImplementation("org.jetbrains.kotlinx:kotlinx-serialization-core:1.8.1")
-    androidTestImplementation(libs.androidx.room.testing)
+
     // Navigation & Hilt integrace
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.hilt.navigation.compose)
@@ -87,6 +86,9 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+    androidTestImplementation(libs.androidx.room.testing)
+    // Sjednocení verze kotlinx-serialization-core pro androidTest (navigation-compose vs. room-testing)
+    debugImplementation(libs.kotlinx.serialization.core)
 
     // Coroutines
     implementation(libs.kotlinx.coroutines.core)
