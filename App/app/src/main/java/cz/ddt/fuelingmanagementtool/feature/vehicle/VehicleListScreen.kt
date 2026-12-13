@@ -1,5 +1,15 @@
 package cz.ddt.fuelingmanagementtool.feature.vehicle
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,7 +61,8 @@ fun VehicleListScreen(
     vehicles: List<VehicleEntity>,
     onAddVehicle: () -> Unit,
     onVehicleClick: (Long) -> Unit,
-    lastFuelingDates: Map<Long, LocalDate> = emptyMap()
+    lastFuelingDates: Map<Long, LocalDate> = emptyMap(),
+    onVehicleOrderChanged: (List<Long>) -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
 
@@ -95,17 +106,40 @@ fun VehicleListScreen(
                         .weight(1f)
                 )
             } else {
+                // Lokální kopie seznamu, se kterou se hýbe při tažení.
+                // Když přijde nový seznam z databáze, nahradí se.
+                var orderedVehicles by remember(vehicles) { mutableStateOf(vehicles) }
+                val haptic = LocalHapticFeedback.current
+                val lazyListState = rememberLazyListState()
+                val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
+                    orderedVehicles = orderedVehicles.toMutableList().apply {
+                        add(to.index, removeAt(from.index))
+                    }
+                }
+
                 LazyColumn(
+                    state = lazyListState,
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(17.dp),
                     contentPadding = PaddingValues(bottom = 88.dp)
                 ) {
-                    items(vehicles, key = { it.id }) { vehicle ->
-                        VehicleCard(
-                            vehicle = vehicle,
-                            lastFuelingDate = lastFuelingDates[vehicle.id],
-                            onClick = { onVehicleClick(vehicle.id) }
-                        )
+                    items(orderedVehicles, key = { it.id }) { vehicle ->
+                        ReorderableItem(reorderableState, key = vehicle.id) { isDragging ->
+                            VehicleCard(
+                                vehicle = vehicle,
+                                lastFuelingDate = lastFuelingDates[vehicle.id],
+                                onClick = { onVehicleClick(vehicle.id) },
+                                isDragging = isDragging,
+                                modifier = Modifier.longPressDraggableHandle(
+                                    onDragStarted = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    },
+                                    onDragStopped = {
+                                        onVehicleOrderChanged(orderedVehicles.map { it.id })
+                                    }
+                                )
+                            )
+                        }
                     }
                 }
             }
@@ -170,17 +204,25 @@ private fun VehicleListEmptyState(modifier: Modifier = Modifier) {
 private fun VehicleCard(
     vehicle: VehicleEntity,
     lastFuelingDate: LocalDate?,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    isDragging: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
+    // Tažená karta se "zvedne" (stín), ostatní zůstávají ploché.
+    val elevation by animateDpAsState(
+        targetValue = if (isDragging) 8.dp else 0.dp,
+        label = "vehicleCardDragElevation"
+    )
 
     // Rozměry podle Figmy (01 – Moje vozidla): karta 136 dp, odsazení 12 dp,
     // ikona 36 dp, spodní tři řádky po 20 dp bez mezer.
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surface)
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = elevation)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(

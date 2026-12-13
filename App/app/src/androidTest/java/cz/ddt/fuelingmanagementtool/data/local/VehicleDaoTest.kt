@@ -134,24 +134,27 @@ class VehicleDaoTest {
             helper.close()
 
             val migratedDb = Room.databaseBuilder(context, AppDatabase::class.java, dbName)
-                .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                 .build()
 
             try {
                 val vehicles = migratedDb.vehicleDao().getAllVehicles().first()
+                // Migrace 7 -> 8 zachová dosavadní pořadí (bez tankování = abecedně).
                 assertEquals(
                     listOf(
-                        VehicleEntity(
-                            id = 1L,
-                            name = "Škoda Octavia",
-                            primaryFuelType = FuelType.DIESEL,
-                            secondaryFuelType = null
-                        ),
                         VehicleEntity(
                             id = 5L,
                             name = "Dacia Duster",
                             primaryFuelType = FuelType.PETROL,
-                            secondaryFuelType = FuelType.LPG
+                            secondaryFuelType = FuelType.LPG,
+                            sortOrder = 0
+                        ),
+                        VehicleEntity(
+                            id = 1L,
+                            name = "Škoda Octavia",
+                            primaryFuelType = FuelType.DIESEL,
+                            secondaryFuelType = null,
+                            sortOrder = 1
                         )
                     ),
                     vehicles
@@ -167,8 +170,7 @@ class VehicleDaoTest {
                 assertFalse("primaryTankCapacity" in columns)
                 assertFalse("secondaryTankCapacity" in columns)
                 assertEquals(
-                    setOf("id", "name", "primaryFuelType", "secondaryFuelType"),
-                    columns
+                    setOf("id", "name", "primaryFuelType", "secondaryFuelType", "sortOrder"),                    columns
                 )
             } finally {
                 migratedDb.close()

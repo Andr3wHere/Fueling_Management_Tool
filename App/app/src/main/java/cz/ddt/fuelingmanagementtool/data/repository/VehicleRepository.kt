@@ -10,8 +10,11 @@ class VehicleRepository @Inject constructor(
     fun observeVehicles() = vehicleDao.getAllVehicles()
 
     suspend fun addVehicle(vehicle: VehicleEntity) =
-        vehicleDao.insertVehicle(vehicle)
+        vehicleDao.insertVehicleAtTop(vehicle)
 
     suspend fun deleteVehicle(vehicle: VehicleEntity) =
         vehicleDao.deleteVehicle(vehicle)
+
+    suspend fun updateVehicleOrder(orderedVehicleIds: List<Long>) =
+        vehicleDao.updateVehicleOrder(orderedVehicleIds)
 }

@@ -283,7 +283,7 @@ class FuelRecordOdometerIntegrationTest {
                 AppDatabase::class.java,
                 dbName
             )
-                .addMigrations(MIGRATION_6_7)
+                .addMigrations(MIGRATION_6_7, MIGRATION_7_8)
                 .build()
 
             try {
