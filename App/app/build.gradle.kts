@@ -42,10 +42,10 @@ android {
         getByName("androidTest") {
             kotlin.directories.add("src/sharedTest/java")
             assets.directories.add("src/test/resources")
+            assets.directories.add("schemas")
         }
     }
 }
-
 kotlin {
     jvmToolchain(11)
 }
@@ -54,7 +54,8 @@ dependencies {
     // Hilt
     implementation(libs.hilt.android)
     ksp(libs.hilt.android.compiler)
-
+    debugImplementation("org.jetbrains.kotlinx:kotlinx-serialization-core:1.8.1")
+    androidTestImplementation(libs.androidx.room.testing)
     // Navigation & Hilt integrace
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.hilt.navigation.compose)
