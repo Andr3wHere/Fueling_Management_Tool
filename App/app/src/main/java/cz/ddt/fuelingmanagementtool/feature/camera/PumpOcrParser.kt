@@ -11,6 +11,7 @@ data class OcrFuelResult(
 class PumpOcrParser {
 
     companion object {
+        private const val RELATIVE_ERROR_TIE_EPSILON = 1e-9
         private val MMQ_HEADER_REGEX = Regex("""\bMM[QGO]\b""", RegexOption.IGNORE_CASE)
 
         private val NOISE_PATTERNS = listOf(
@@ -372,7 +373,7 @@ class PumpOcrParser {
                         val absError = abs(expectedTotal - t)
                         val relError = absError / maxOf(t, 1.0)
 
-                        if (relError < minRelativeError && relError <= 0.05) {
+                        if (relError <= 0.05 && relError + RELATIVE_ERROR_TIE_EPSILON < minRelativeError) {
                             minRelativeError = relError
                             bestLiters = l
                             bestTotal = t
