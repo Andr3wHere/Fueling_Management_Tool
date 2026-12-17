@@ -1,8 +1,11 @@
 package cz.ddt.fuelingmanagementtool
 
+import cz.ddt.fuelingmanagementtool.feature.camera.OcrFuelResult
 import cz.ddt.fuelingmanagementtool.feature.camera.PumpOcrParser
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -254,5 +257,101 @@ class PumpOcrParserTest {
         assertNull(result.liters)
         assertEquals(2521.5, result.totalPrice!!, 0.001)
         assertNull(result.pricePerLiter)
+    }
+
+    @Test
+    fun `parse Gilbarco leading zero confusions D20000 and I4090`() {
+        val raw = "D20000 Kč\nI4090 Litrú\nCena/litr Kč\n48,90\nGILBARCO\nVmin:"
+        val result = parser.parse(raw)
+
+        assertEquals(40.90, result.liters!!, 0.001)
+        assertEquals(2000.0, result.totalPrice!!, 0.001)
+        assertEquals(48.90, result.pricePerLiter!!, 0.001)
+    }
+
+    @Test
+    fun `parse Tatsuno S42 L with truncated 2000K`() {
+        val raw = "TATSUNO\n2000K\nS42 L\n3690 Kč/L"
+        val result = parser.parse(raw)
+
+        assertEquals(5.42, result.liters!!, 0.001)
+        assertEquals(200.0, result.totalPrice!!, 0.001)
+        assertEquals(36.90, result.pricePerLiter!!, 0.001)
+    }
+
+    @Test
+    fun `parse Tatsuno 5 I5 IL spacing without 10x regression`() {
+        val raw = "A TATSUNO\n22098 Kč\n5 I5 IL\n4290 Kč/L"
+        val result = parser.parse(raw)
+
+        assertEquals(51.51, result.liters!!, 0.001)
+        assertEquals(2209.8, result.totalPrice!!, 0.001)
+        assertEquals(42.90, result.pricePerLiter!!, 0.001)
+    }
+
+    @Test
+    fun `resolve multi-candidate liters totalizer collision using math consistency`() {
+        val raw = "MMQ\n2L\n1\n2940L\nTATSUNO\n9t15Kč\n2500L\n36.70 Kč/L"
+        val result = parser.parse(raw)
+
+        assertEquals(25.00, result.liters!!, 0.001)
+        assertEquals(36.70, result.pricePerLiter!!, 0.001)
+    }
+
+    @Test
+    fun `parse Wayne unitless fallback with Ke y250 CENA ZA`() {
+        val raw = "3\n19435\n4573\nWayne\nKe y250 CENA ZA\nCELKEM Kč\nVÝDEJ"
+        val result = parser.parse(raw)
+
+        assertEquals(45.73, result.liters!!, 0.001)
+        assertEquals(1943.5, result.totalPrice!!, 0.001)
+        assertEquals(42.50, result.pricePerLiter!!, 0.001)
+    }
+
+    @Test
+    fun `prefer typical CZ unit price band for TSG B990`() {
+        val raw = "B990 Kč/litr"
+        val result = parser.parse(raw)
+
+        assertNull(result.liters)
+        assertNull(result.totalPrice)
+        assertEquals(39.90, result.pricePerLiter!!, 0.001)
+    }
+
+    @Test
+    fun `parse Schlumberger E confusion in 575 dot E KE`() {
+        val raw = "celkem\n575.E KE\nSchlumberger"
+        val result = parser.parse(raw)
+
+        assertEquals(575.6, result.totalPrice!!, 0.001)
+    }
+
+    @Test
+    fun `support TIR truck high-volume bounds above 500 liters`() {
+        val raw = "29310.0 Kč\n564.74 L\n51.90 Kč/L"
+        val result = parser.parse(raw)
+
+        assertEquals(564.74, result.liters!!, 0.001)
+        assertEquals(29310.0, result.totalPrice!!, 0.001)
+        assertEquals(51.90, result.pricePerLiter!!, 0.001)
+    }
+
+    @Test
+    fun `isHighConfidenceComplete validates completeness and strict math consistency`() {
+        assertTrue(
+            parser.isHighConfidenceComplete(
+                OcrFuelResult(liters = 45.27, totalPrice = 2136.7, pricePerLiter = 47.20)
+            )
+        )
+        assertFalse(
+            parser.isHighConfidenceComplete(
+                OcrFuelResult(liters = 45.27, totalPrice = null, pricePerLiter = 47.20)
+            )
+        )
+        assertFalse(
+            parser.isHighConfidenceComplete(
+                OcrFuelResult(liters = 50.13, totalPrice = 1800.9, pricePerLiter = 55.0)
+            )
+        )
     }
 }

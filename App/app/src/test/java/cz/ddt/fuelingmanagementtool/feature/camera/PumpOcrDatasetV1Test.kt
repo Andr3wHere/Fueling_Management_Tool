@@ -93,28 +93,28 @@ class PumpOcrDatasetV1Test {
         }
 
         assertTrue(
-            "Expected at least 2 SUCCESS samples, got ${summary.successCount}",
+            "Expected at least $BASELINE_SUCCESS_FLOOR SUCCESS samples, got ${summary.successCount}",
             summary.successCount >= BASELINE_SUCCESS_FLOOR
         )
         assertTrue(
-            "Expected at least 4 matched liters fields, got ${summary.litersAccuracy.matched}",
+            "Expected at least $BASELINE_LITERS_FLOOR matched liters fields, got ${summary.litersAccuracy.matched}",
             summary.litersAccuracy.matched >= BASELINE_LITERS_FLOOR
         )
         assertTrue(
-            "Expected at least 5 matched totalPrice fields, got ${summary.totalPriceAccuracy.matched}",
+            "Expected at least $BASELINE_TOTAL_PRICE_FLOOR matched totalPrice fields, got ${summary.totalPriceAccuracy.matched}",
             summary.totalPriceAccuracy.matched >= BASELINE_TOTAL_PRICE_FLOOR
         )
         assertTrue(
-            "Expected at least 7 matched pricePerLiter fields, got ${summary.pricePerLiterAccuracy.matched}",
+            "Expected at least $BASELINE_UNIT_PRICE_FLOOR matched pricePerLiter fields, got ${summary.pricePerLiterAccuracy.matched}",
             summary.pricePerLiterAccuracy.matched >= BASELINE_UNIT_PRICE_FLOOR
         )
     }
 
     private companion object {
         const val V1_BASELINE_OUTPUTS_RESOURCE = "ocr-dataset/v1/baseline-mlkit-outputs.json"
-        const val BASELINE_SUCCESS_FLOOR = 2
-        const val BASELINE_LITERS_FLOOR = 4
-        const val BASELINE_TOTAL_PRICE_FLOOR = 5
-        const val BASELINE_UNIT_PRICE_FLOOR = 7
+        const val BASELINE_SUCCESS_FLOOR = 8
+        const val BASELINE_LITERS_FLOOR = 13
+        const val BASELINE_TOTAL_PRICE_FLOOR = 11
+        const val BASELINE_UNIT_PRICE_FLOOR = 15
     }
 }
