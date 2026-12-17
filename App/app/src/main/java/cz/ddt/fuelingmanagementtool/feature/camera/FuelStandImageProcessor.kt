@@ -98,7 +98,13 @@ class FuelStandImageProcessor(
     }
 
     suspend fun processBitmap(bitmap: Bitmap): OcrFuelResult {
-        val rawText = textRecognizer.recognizeFromBitmap(bitmap)
+        val rawText = try {
+            textRecognizer.recognizeFromBitmap(bitmap)
+        } finally {
+            if (!bitmap.isRecycled) {
+                bitmap.recycle()
+            }
+        }
         Log.d(TAG, "Raw OCR text:\n$rawText")
         return withContext(Dispatchers.Default) {
             pumpOcrParser.parse(rawText)

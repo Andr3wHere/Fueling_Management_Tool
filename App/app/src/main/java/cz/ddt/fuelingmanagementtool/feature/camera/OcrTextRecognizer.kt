@@ -8,7 +8,9 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-class OcrTextRecognizer {
+class OcrTextRecognizer(
+    private val layoutReconstructor: OcrLayoutReconstructor = OcrLayoutReconstructor()
+) {
     private val recognizerLazy = lazy {
         TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
     }
@@ -17,11 +19,29 @@ class OcrTextRecognizer {
     suspend fun recognizeFromBitmap(bitmap: Bitmap): String =
         suspendCancellableCoroutine { continuation ->
             try {
+                val bitmapWidth = bitmap.width
                 val image = InputImage.fromBitmap(bitmap, 0)
                 recognizer.process(image)
                     .addOnSuccessListener { visionText ->
+                        val boxes = visionText.textBlocks
+                            .flatMap { it.lines }
+                            .mapNotNull { line ->
+                                val box = line.boundingBox ?: return@mapNotNull null
+                                OcrTextBox(
+                                    text = line.text,
+                                    left = box.left,
+                                    top = box.top,
+                                    right = box.right,
+                                    bottom = box.bottom
+                                )
+                            }
+                        val reconstructed = if (boxes.isEmpty()) {
+                            visionText.text
+                        } else {
+                            layoutReconstructor.reconstruct(boxes, imageWidth = bitmapWidth)
+                        }
                         if (continuation.isActive) {
-                            continuation.resume(visionText.text)
+                            continuation.resume(reconstructed.ifBlank { visionText.text })
                         }
                     }
                     .addOnFailureListener { e ->
@@ -29,15 +49,7 @@ class OcrTextRecognizer {
                             continuation.resumeWithException(e)
                         }
                     }
-                    .addOnCompleteListener {
-                        if (!bitmap.isRecycled) {
-                            bitmap.recycle()
-                        }
-                    }
             } catch (e: Exception) {
-                if (!bitmap.isRecycled) {
-                    bitmap.recycle()
-                }
                 if (continuation.isActive) {
                     continuation.resumeWithException(e)
                 }

@@ -107,7 +107,13 @@ class OcrDatasetV1BenchmarkTest {
                     }
 
                     val startMs = SystemClock.elapsedRealtime()
-                    val rawText = textRecognizer.recognizeFromBitmap(bitmapForOcr)
+                    val rawText = try {
+                        textRecognizer.recognizeFromBitmap(bitmapForOcr)
+                    } finally {
+                        if (!bitmapForOcr.isRecycled) {
+                            bitmapForOcr.recycle()
+                        }
+                    }
                     val parsed = pumpOcrParser.parse(rawText)
                     val durationMs = SystemClock.elapsedRealtime() - startMs
 
