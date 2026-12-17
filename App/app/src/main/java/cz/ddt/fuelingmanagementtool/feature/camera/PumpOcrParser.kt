@@ -11,28 +11,79 @@ data class OcrFuelResult(
 class PumpOcrParser {
 
     companion object {
+        private val MMQ_HEADER_REGEX = Regex("""\bMM[QGO]\b""", RegexOption.IGNORE_CASE)
+
         private val NOISE_PATTERNS = listOf(
-            Regex("""\b(TATSUNO|TOKHEIM|WAYNE|GILBARCO|SCHEIDT|BACHMANN|ADAST|HEFA)\b""", RegexOption.IGNORE_CASE),
-            Regex("""\bMMQ\b.*""", RegexOption.IGNORE_CASE),
-            Regex("""\bMIN\.?\s*ODB[EĚ]R\b.*""", RegexOption.IGNORE_CASE)
+            Regex(
+                """\b(?:A?\s*TATSUNO|TOKHEIM|WAYNE\w*|GILBARCO|SCHEIDT|BACHMANN|ADAST|HEFA|(?:SC)?H[LI]UMBERGER|VEEDER[-\s]*ROOT|NESTERI(?:\s*1800)?|TSG|ORLEN|EFECTA|DIESEL(?:TIR)?|TIR)\b""",
+                RegexOption.IGNORE_CASE
+            ),
+            Regex("""\bMM[QGO]\b.*""", RegexOption.IGNORE_CASE),
+            Regex("""\bMIN\.?\s*ODB[EĚ]R\b.*""", RegexOption.IGNORE_CASE),
+            Regex("""\bMINIMUM\s*\d+\s*[lL](?:\s*/\s*\d+\s*[lL])?\b.*""", RegexOption.IGNORE_CASE),
+            Regex("""\b(?:MIN|MAX)\.?\s*PR[UŮ]TOK\b.*""", RegexOption.IGNORE_CASE),
+            Regex("""\bNEJMEN[SŠ][IÍ]\s*ODM[EĚĒ]R.*""", RegexOption.IGNORE_CASE),
+            Regex("""\b(?:DN|PN)\s*\d+.*""", RegexOption.IGNORE_CASE),
+            Regex("""\bPRO\s+KAPALN[AÁ]\s+PALIVA\b.*""", RegexOption.IGNORE_CASE),
+            Regex("""\bV\s*min\s*:?.*""", RegexOption.IGNORE_CASE),
+            Regex("""\bINSTRUMENTOINTI\b.*""", RegexOption.IGNORE_CASE)
         )
 
         private val CURRENCY_LINE_REGEX = Regex(
-            """^(\s*[\dIl]+(?:[.,\s]+[\dIl]+)*\s*)((?:[Kk][čcČC](?:\s*(?:[/|\\1Il]\s*[lL]|[/|\\]\s*[1Il]|[lL]))?|[Cc][Zz][Kk])\s*)$"""
+            """^(\s*(?:(?:[Cc][Ee][Ll][Kk][Ee][Mm]|[Cc][Ee][Nn][Aa])\s+)?)([\dIl]+(?:[.,\s]+[\dIl]+)*\s*)((?:(?:[Kk][čcČCeëEo]|KčH|[Cc][Zz][Kk]|K)(?:\s*(?:[/|\\1Il]\s*(?:[Ll][Ii][Tt][Rr][ůúu]?|[lLe1I])|[Ll][Ii][Tt][Rr][ůúu]?|[lL]))?|[Kk][I1][Ll])\s*)$"""
         )
 
         private val PRICE_PER_LITER_REGEX = Regex(
-            """^\s*(\d+(?:[.,\s]+\d+)*)\s*(?:K[čcČC]\s*(?:[/|\\1Il]\s*[lL]|[/|\\]\s*[1Il]|[lL]))\s*$""",
+            """(?:cena\s+)?(\d+(?:[.,\s]+\d+)*)\s*(?:(?:K[čcČCeëE]|CZK)\s*(?:[/|\\1Il]\s*(?:litr[ůúu]?|[lLe1I])|litr[ůúu]?|[lL])|K[I1]L)(?![a-zA-ZěščřžýáíéůúĚŠČŘŽÝÁÍÉŮÚ])""",
             RegexOption.IGNORE_CASE
         )
 
         private val TOTAL_PRICE_REGEX = Regex(
-            """^\s*(\d+(?:[.,\s]+\d+)*)\s*(?:K[čcČC]|CZK)\s*$""",
+            """(?:celkem\s+|cena\s+)?(\d+(?:[.,\s]+\d+)*)\s*(?:KčH|K[čcČCeëEo]|CZK|K)(?![a-zA-ZěščřžýáíéůúĚŠČŘŽÝÁÍÉŮÚ/\\])""",
             RegexOption.IGNORE_CASE
         )
 
         private val LITERS_REGEX = Regex(
-            """^\s*(\d+(?:[.,\s]+\d+)*)\s*[lL]\s*$""",
+            """(?:(?:v[ýy]dej|objem)\s+)?(\d+(?:[.,\s]+\d+)*)\s*(?:litr[ůúuoi]?|litre|litřo|litya|itrd|[lL])(?![a-zA-ZěščřžýáíéůúĚŠČŘŽÝÁÍÉŮÚ/])|(?:v[ýy]dej|objem)\s+(\d+(?:[.,\s]+\d+)*)\s*e(?![a-zA-ZěščřžýáíéůúĚŠČŘŽÝÁÍÉŮÚ/])""",
+            RegexOption.IGNORE_CASE
+        )
+
+        private val UNIT_PRICE_LABEL_REGEX = Regex(
+            """^\s*(?:CENA\s*/\s*LITR(?:\s*K[čcČCeëE])?|CENA\s+ZA(?:\s*1\s*[lLe1])?)\s*$""",
+            RegexOption.IGNORE_CASE
+        )
+
+        private val UNIT_PRICE_QUALIFIER_LINE_REGEX = Regex(
+            """^\s*(?:1\s*[lLe1]|K[čcČCeëE](?:\s*/\s*(?:litr[ůúu]?|[lLe]))?)\s*$""",
+            RegexOption.IGNORE_CASE
+        )
+
+        private val TOTAL_LABEL_REGEX = Regex(
+            """^\s*CELKEM(?:\s*K[čcČCeëE])?\s*$""",
+            RegexOption.IGNORE_CASE
+        )
+
+        private val LITERS_LABEL_REGEX = Regex(
+            """^\s*(?:V[ÝY]DEJ|OBJEM)(?:\s*(?:litr[ůúu]?|[lLe]))?\s*$""",
+            RegexOption.IGNORE_CASE
+        )
+
+        private val PREFIX_CURRENCY_NUMBER_REGEX = Regex(
+            """^\s*(?:K[čcČCeëE]|CZK)\s*(\d+(?:[.,\s]+\d+)*)(\s+CENA\s+ZA.*)?\s*$""",
+            RegexOption.IGNORE_CASE
+        )
+
+        private val CENA_ZA_LINE_REGEX = Regex(
+            """^\s*CENA\s+ZA\b.*""",
+            RegexOption.IGNORE_CASE
+        )
+
+        private val STANDALONE_NUMBER_REGEX = Regex(
+            """^\s*(\d+(?:[.,\s]+\d+)*)\s*$"""
+        )
+
+        private val STANDALONE_CURRENCY_REGEX = Regex(
+            """^\s*(?:KčH|K[čcČCeëEo]|CZK|K)\s*$""",
             RegexOption.IGNORE_CASE
         )
     }
@@ -42,29 +93,89 @@ class PumpOcrParser {
 
         val cleanedLines = filterNoiseLines(rawText.lines())
 
-        var rawTotalCandidates = mutableListOf<String>()
+        val rawTotalCandidates = mutableListOf<String>()
         var rawLitersCandidates = mutableListOf<String>()
-        var rawUnitPriceCandidates = mutableListOf<String>()
+        val rawUnitPriceCandidates = mutableListOf<String>()
+        val consumedIndices = mutableSetOf<Int>()
 
-        for (line in cleanedLines) {
-            val trimmed = line.trim()
+        for (i in cleanedLines.indices) {
+            if (i in consumedIndices) continue
+
+            val trimmed = cleanedLines[i].trim()
             if (trimmed.isEmpty()) continue
 
-            val normalizedLine = normalizePriceOcrTypos(trimmed)
+            if (UNIT_PRICE_LABEL_REGEX.matches(trimmed)) {
+                var valueIndex = i + 1
+                if (valueIndex < cleanedLines.size &&
+                    UNIT_PRICE_QUALIFIER_LINE_REGEX.matches(cleanedLines[valueIndex].trim())
+                ) {
+                    consumedIndices.add(valueIndex)
+                    valueIndex++
+                }
+                val numberMatch = cleanedLines.getOrNull(valueIndex)?.trim()?.let {
+                    STANDALONE_NUMBER_REGEX.matchEntire(it)
+                }
+                if (numberMatch != null) {
+                    rawUnitPriceCandidates.add(numberMatch.groupValues[1])
+                    consumedIndices.add(valueIndex)
+                    val trailingLine = cleanedLines.getOrNull(valueIndex + 1)?.trim()
+                    if (trailingLine != null && STANDALONE_CURRENCY_REGEX.matches(trailingLine)) {
+                        consumedIndices.add(valueIndex + 1)
+                    }
+                    continue
+                }
+            }
 
-            PRICE_PER_LITER_REGEX.matchEntire(normalizedLine)?.let {
-                rawUnitPriceCandidates.add(it.groupValues[1])
+            PREFIX_CURRENCY_NUMBER_REGEX.matchEntire(trimmed)?.let { match ->
+                val inlineCenaZa = match.groupValues[2].isNotBlank()
+                val nextLineCenaZa = cleanedLines.getOrNull(i + 1)?.trim()?.let {
+                    CENA_ZA_LINE_REGEX.matches(it)
+                } == true
+                if (inlineCenaZa || nextLineCenaZa) {
+                    rawUnitPriceCandidates.add(match.groupValues[1])
+                } else {
+                    rawTotalCandidates.add(match.groupValues[1])
+                }
                 continue
             }
 
-            TOTAL_PRICE_REGEX.matchEntire(normalizedLine)?.let {
-                rawTotalCandidates.add(it.groupValues[1])
-                continue
+            if (TOTAL_LABEL_REGEX.matches(trimmed)) {
+                val nextMatch = cleanedLines.getOrNull(i + 1)?.trim()?.let {
+                    STANDALONE_NUMBER_REGEX.matchEntire(it)
+                }
+                if (nextMatch != null) {
+                    rawTotalCandidates.add(nextMatch.groupValues[1])
+                    consumedIndices.add(i + 1)
+                    continue
+                }
             }
 
-            LITERS_REGEX.matchEntire(normalizedLine)?.let {
-                rawLitersCandidates.add(it.groupValues[1])
-                continue
+            if (LITERS_LABEL_REGEX.matches(trimmed)) {
+                val nextMatch = cleanedLines.getOrNull(i + 1)?.trim()?.let {
+                    STANDALONE_NUMBER_REGEX.matchEntire(it)
+                }
+                if (nextMatch != null) {
+                    rawLitersCandidates.add(nextMatch.groupValues[1])
+                    consumedIndices.add(i + 1)
+                    continue
+                }
+            }
+
+            var workingLine = normalizePriceOcrTypos(trimmed)
+
+            workingLine = extractAndMask(PRICE_PER_LITER_REGEX, workingLine) { match ->
+                rawUnitPriceCandidates.add(match.groupValues[1])
+            }
+
+            workingLine = extractAndMask(TOTAL_PRICE_REGEX, workingLine) { match ->
+                rawTotalCandidates.add(match.groupValues[1])
+            }
+
+            for (match in LITERS_REGEX.findAll(workingLine)) {
+                val number = match.groupValues[1].ifEmpty { match.groupValues[2] }
+                if (number.isNotEmpty()) {
+                    rawLitersCandidates.add(number)
+                }
             }
         }
 
@@ -87,12 +198,31 @@ class PumpOcrParser {
         )
     }
 
+    private fun extractAndMask(
+        regex: Regex,
+        input: String,
+        onMatch: (MatchResult) -> Unit
+    ): String {
+        val matches = regex.findAll(input).toList()
+        if (matches.isEmpty()) return input
+
+        val masked = input.toCharArray()
+        for (match in matches) {
+            onMatch(match)
+            for (idx in match.range) {
+                masked[idx] = ' '
+            }
+        }
+        return String(masked)
+    }
+
     private fun normalizePriceOcrTypos(line: String): String {
         val match = CURRENCY_LINE_REGEX.matchEntire(line) ?: return line
-        val normalizedNumber = match.groupValues[1]
+        val prefix = match.groupValues[1]
+        val normalizedNumber = match.groupValues[2]
             .replace('I', '1')
             .replace('l', '1')
-        return "$normalizedNumber${match.groupValues[2]}"
+        return "$prefix$normalizedNumber${match.groupValues[3]}"
     }
 
     private fun filterNoiseLines(lines: List<String>): List<String> {
@@ -109,7 +239,7 @@ class PumpOcrParser {
             }
             skipNext5L = false
 
-            if (line.contains("MMQ", ignoreCase = true)) {
+            if (MMQ_HEADER_REGEX.containsMatchIn(line)) {
                 skipNext5L = true
                 continue
             }
