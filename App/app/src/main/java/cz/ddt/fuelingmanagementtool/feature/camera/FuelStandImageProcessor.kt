@@ -20,7 +20,8 @@ enum class OcrPreprocessPass(val id: String) {
 data class OcrProcessingDiagnostics(
     val rawOcrText: String,
     val result: OcrFuelResult,
-    val selectedPass: OcrPreprocessPass
+    val selectedPass: OcrPreprocessPass,
+    val confidence: OcrParseConfidence = OcrParseConfidence.PARTIAL_OR_UNVERIFIED
 )
 
 class FuelStandImageProcessor(
@@ -131,7 +132,7 @@ class FuelStandImageProcessor(
                 imagePreprocessor.enhanceStandard(src)
             }
             candidates.add(standardPass)
-            if (pumpOcrParser.isHighConfidenceComplete(standardPass.result)) {
+            if (pumpOcrParser.isHighConfidenceComplete(OcrParseOutcome(standardPass.result, standardPass.confidence))) {
                 return logSelectedPass(standardPass)
             }
 
@@ -143,7 +144,7 @@ class FuelStandImageProcessor(
                 imagePreprocessor.enhanceSegmentedDarkDisplay(src)
             }
             candidates.add(darkPass)
-            if (pumpOcrParser.isHighConfidenceComplete(darkPass.result)) {
+            if (pumpOcrParser.isHighConfidenceComplete(OcrParseOutcome(darkPass.result, darkPass.confidence))) {
                 return logSelectedPass(darkPass)
             }
 
@@ -188,13 +189,14 @@ class FuelStandImageProcessor(
         passBitmap: Bitmap
     ): OcrProcessingDiagnostics {
         val rawText = textRecognizer.recognizeFromBitmap(passBitmap)
-        val result = withContext(Dispatchers.Default) {
-            pumpOcrParser.parse(rawText)
+        val outcome = withContext(Dispatchers.Default) {
+            pumpOcrParser.parseWithConfidence(rawText)
         }
         return OcrProcessingDiagnostics(
             rawOcrText = rawText,
-            result = result,
-            selectedPass = pass
+            result = outcome.result,
+            selectedPass = pass,
+            confidence = outcome.confidence
         )
     }
 
@@ -209,7 +211,8 @@ class FuelStandImageProcessor(
     }
 
     companion object {
-        private const val CONSISTENT_RELATIVE_ERROR = 0.05
+        private const val MIN_PLAUSIBLE_LITERS = 2.0
+        private const val MIN_PLAUSIBLE_TOTAL_PRICE = 50.0
 
         internal fun selectBestPass(
             candidates: List<OcrProcessingDiagnostics>,
@@ -232,24 +235,52 @@ class FuelStandImageProcessor(
             current: OcrProcessingDiagnostics,
             parser: PumpOcrParser
         ): Boolean {
-            val candidateHighConf = parser.isHighConfidenceComplete(candidate.result)
-            val currentHighConf = parser.isHighConfidenceComplete(current.result)
+            val candidateHighConf = parser.isHighConfidenceComplete(
+                OcrParseOutcome(candidate.result, candidate.confidence)
+            )
+            val currentHighConf = parser.isHighConfidenceComplete(
+                OcrParseOutcome(current.result, current.confidence)
+            )
             if (candidateHighConf != currentHighConf) return candidateHighConf
 
-            val candidateFields = nonNullFieldCount(candidate.result)
-            val currentFields = nonNullFieldCount(current.result)
-            if (candidateFields != currentFields) return candidateFields > currentFields
+            val candidateRank = confidenceRank(candidate.confidence)
+            val currentRank = confidenceRank(current.confidence)
+            if (candidateRank != currentRank) return candidateRank > currentRank
 
-            if (candidateFields == 3) {
-                val candidateError = relativeMathError(candidate.result)
-                val currentError = relativeMathError(current.result)
-                val candidateConsistent = candidateError <= CONSISTENT_RELATIVE_ERROR
-                val currentConsistent = currentError <= CONSISTENT_RELATIVE_ERROR
-                if (candidateConsistent != currentConsistent) return candidateConsistent
-                if (candidateError < currentError - 1e-9) return true
+            return when (candidate.confidence) {
+                OcrParseConfidence.VERIFIED_THREE_FIELDS -> {
+                    val candidateError = relativeMathError(candidate.result)
+                    val currentError = relativeMathError(current.result)
+                    candidateError < currentError - 1e-9
+                }
+                OcrParseConfidence.DERIVED_TWO_FIELDS -> {
+                    val candidatePlausible = isPlausibleRefueling(candidate.result)
+                    val currentPlausible = isPlausibleRefueling(current.result)
+                    candidatePlausible && !currentPlausible
+                }
+                OcrParseConfidence.PARTIAL_OR_UNVERIFIED -> {
+                    val candidateFields = nonNullFieldCount(candidate.result)
+                    val currentFields = nonNullFieldCount(current.result)
+                    if (candidateFields != currentFields) {
+                        candidateFields > currentFields
+                    } else {
+                        isPlausibleRefueling(candidate.result) && !isPlausibleRefueling(current.result)
+                    }
+                }
             }
+        }
 
-            return false
+        private fun confidenceRank(confidence: OcrParseConfidence): Int = when (confidence) {
+            OcrParseConfidence.VERIFIED_THREE_FIELDS -> 2
+            OcrParseConfidence.DERIVED_TWO_FIELDS -> 1
+            OcrParseConfidence.PARTIAL_OR_UNVERIFIED -> 0
+        }
+
+        private fun isPlausibleRefueling(result: OcrFuelResult): Boolean {
+            val liters = result.liters
+            val total = result.totalPrice
+            return (liters == null || liters >= MIN_PLAUSIBLE_LITERS) &&
+                (total == null || total >= MIN_PLAUSIBLE_TOTAL_PRICE)
         }
 
         private fun nonNullFieldCount(result: OcrFuelResult): Int {

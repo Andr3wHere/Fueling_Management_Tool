@@ -1,6 +1,7 @@
 package cz.ddt.fuelingmanagementtool
 
 import cz.ddt.fuelingmanagementtool.feature.camera.OcrFuelResult
+import cz.ddt.fuelingmanagementtool.feature.camera.OcrParseConfidence
 import cz.ddt.fuelingmanagementtool.feature.camera.PumpOcrParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -353,5 +354,52 @@ class PumpOcrParserTest {
                 OcrFuelResult(liters = 50.13, totalPrice = 1800.9, pricePerLiter = 55.0)
             )
         )
+        // 1-digit misread (v1_017): absError = 4.42 > 0.5 despite small relative error
+        assertFalse(
+            parser.isHighConfidenceComplete(
+                OcrFuelResult(liters = 215.59, totalPrice = 9900.0, pricePerLiter = 45.90)
+            )
+        )
+    }
+
+    @Test
+    fun `preserve real values sharing a row with MMQ inline header`() {
+        val raw = "95Kč,\nMMQ 2500L\nTATSUNO °3670 Kč/L\n1"
+        val result = parser.parse(raw)
+
+        assertEquals(25.00, result.liters!!, 0.001)
+        assertEquals(36.70, result.pricePerLiter!!, 0.001)
+    }
+
+    @Test
+    fun `strip leading 2L after MMQ and trailing artifact after Kc per L`() {
+        val raw = "MMQ\n2L {690L\nTATSUNO 3550 Kč/LA"
+        val result = parser.parse(raw)
+
+        assertEquals(16.90, result.liters!!, 0.001)
+        assertEquals(35.50, result.pricePerLiter!!, 0.001)
+    }
+
+    @Test
+    fun `parse row-reconstructed post-number CELKEM and VYDEJ labels`() {
+        val raw = "19435 CELKEM Kč\nWayne 4573 VÝDEJ\n3\nKe y250 CENA ZA"
+        val outcome = parser.parseWithConfidence(raw)
+
+        assertEquals(OcrParseConfidence.VERIFIED_THREE_FIELDS, outcome.confidence)
+        assertEquals(45.73, outcome.result.liters!!, 0.001)
+        assertEquals(1943.5, outcome.result.totalPrice!!, 0.001)
+        assertEquals(42.50, outcome.result.pricePerLiter!!, 0.001)
+        assertTrue(parser.isHighConfidenceComplete(outcome))
+    }
+
+    @Test
+    fun `parseWithConfidence rejects early exit on derived two-field result`() {
+        val derived = parser.parseWithConfidence("4527 L\n4720 KčL")
+        assertEquals(OcrParseConfidence.DERIVED_TWO_FIELDS, derived.confidence)
+        assertFalse(parser.isHighConfidenceComplete(derived))
+
+        val verified = parser.parseWithConfidence("2136.7 Kč\n45.27 L\n47.20 Kč/L")
+        assertEquals(OcrParseConfidence.VERIFIED_THREE_FIELDS, verified.confidence)
+        assertTrue(parser.isHighConfidenceComplete(verified))
     }
 }

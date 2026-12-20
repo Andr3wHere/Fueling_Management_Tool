@@ -8,12 +8,25 @@ data class OcrFuelResult(
     val pricePerLiter: Double? = null
 )
 
+enum class OcrParseConfidence {
+    VERIFIED_THREE_FIELDS,
+    DERIVED_TWO_FIELDS,
+    PARTIAL_OR_UNVERIFIED
+}
+
+data class OcrParseOutcome(
+    val result: OcrFuelResult,
+    val confidence: OcrParseConfidence
+)
+
 class PumpOcrParser {
 
     companion object {
         private const val RELATIVE_ERROR_TIE_EPSILON = 1e-9
         private const val STRICT_RELATIVE_ERROR = 0.02
         private const val RELAXED_RELATIVE_ERROR = 0.05
+        private const val EARLY_EXIT_RELATIVE_ERROR = 0.002
+        private const val EARLY_EXIT_ABSOLUTE_ERROR = 0.5
         private const val MAX_AMBIGUOUS_CHARS_PER_TOKEN = 2
         private const val MAX_VARIANTS_PER_TOKEN = 8
 
@@ -27,13 +40,19 @@ class PumpOcrParser {
             """[$OCR_CHAR_CLASS]+(?:[.,\s]+[$OCR_CHAR_CLASS]+)*"""
 
         private val MMQ_HEADER_REGEX = Regex("""\bMM[QGO]\b""", RegexOption.IGNORE_CASE)
+        private val MMQ_INLINE_REGEX = Regex("""\bMM[QGO]\b(?:\s*[25]\s*[lL]\b)?""", RegexOption.IGNORE_CASE)
+        private val MMQ_HAS_INLINE_VOLUME_REGEX = Regex("""[25]\s*[lL]\b""", RegexOption.IGNORE_CASE)
+        private val LEADING_MMQ_VOLUME_REGEX = Regex(
+            """^\s*[25]\s*[lL](?![a-zA-ZěščřžýáíéůúĚŠČŘŽÝÁÍÉŮÚ])\s*""",
+            RegexOption.IGNORE_CASE
+        )
 
         private val NOISE_PATTERNS = listOf(
             Regex(
                 """\b(?:A?\s*TATSUNO|TOKHEIM|WAYNE\w*|GILBARCO|SCHEIDT|BACHMANN|ADAST|HEFA|(?:SC)?H[LI]UMBERGER|VEEDER[-\s]*ROOT|NESTERI(?:\s*1800)?|TSG|ORLEN|EFECTA|DIESEL(?:TIR)?|TIR)\b""",
                 RegexOption.IGNORE_CASE
             ),
-            Regex("""\bMM[QGO]\b.*""", RegexOption.IGNORE_CASE),
+            MMQ_INLINE_REGEX,
             Regex("""\bMIN\.?\s*ODB[EĚ]R\b.*""", RegexOption.IGNORE_CASE),
             Regex("""\bMINIMUM\s*\d+\s*[lL](?:\s*/\s*\d+\s*[lL])?\b.*""", RegexOption.IGNORE_CASE),
             Regex("""\b(?:MIN|MAX)\.?\s*PR[UŮ]TOK\b.*""", RegexOption.IGNORE_CASE),
@@ -49,17 +68,17 @@ class PumpOcrParser {
         )
 
         private val PRICE_PER_LITER_REGEX = Regex(
-            """(?:cena\s+)?(?<![$OCR_CHAR_CLASS])(\d+(?:[.,\s]+\d+)*)\s*(?:(?:K[čcČCeëE]|CZK)\s*(?:[/|\\1Il]\s*(?:litr[ůúu]?|[lLe1I])|litr[ůúu]?|[lL])|K[I1]L)(?![a-zA-ZěščřžýáíéůúĚŠČŘŽÝÁÍÉŮÚ])""",
+            """(?:cena\s+)?(?<![$OCR_CHAR_CLASS])(\d+(?:[.,\s]+\d+)*)\s*(?:(?:K[čcČCeëE]|CZK)\s*[/|\\]\s*(?:litr[ůúu]?|[lLe1I])|(?:(?:K[čcČCeëE]|CZK)\s*(?:[1Il]\s*(?:litr[ůúu]?|[lLe1I])|litr[ůúu]?|[lL])|K[I1]L)(?![a-zA-ZěščřžýáíéůúĚŠČŘŽÝÁÍÉŮÚ]))""",
             RegexOption.IGNORE_CASE
         )
 
         private val TOTAL_PRICE_REGEX = Regex(
-            """(?:celkem\s+|cena\s+)?(?<![$OCR_CHAR_CLASS])(\d+(?:[.,\s]+\d+)*)\s*(?:KčH|K[čcČCeëEo]|CZK|K)(?![a-zA-ZěščřžýáíéůúĚŠČŘŽÝÁÍÉŮÚ/\\])""",
+            """(?:celkem\s+|cena\s+)?(?<![$OCR_CHAR_CLASS])(\d+(?:[.,\s]+\d+)*)\s*(?:celkem\s+)?(?:KčH|K[čcČCeëEo]|CZK|K)(?![a-zA-ZěščřžýáíéůúĚŠČŘŽÝÁÍÉŮÚ/\\])""",
             RegexOption.IGNORE_CASE
         )
 
         private val LITERS_REGEX = Regex(
-            """(?:(?:v[ýy]dej|objem)\s+)?(?<![$OCR_CHAR_CLASS])(\d+(?:[.,\s]+\d+)*)\s*(?:litr[ůúuoi]?|litre|litřo|litya|itrd|[lL])(?![a-zA-ZěščřžýáíéůúĚŠČŘŽÝÁÍÉŮÚ/])|(?:v[ýy]dej|objem)\s+(?<![$OCR_CHAR_CLASS])(\d+(?:[.,\s]+\d+)*)\s*e(?![a-zA-ZěščřžýáíéůúĚŠČŘŽÝÁÍÉŮÚ/])""",
+            """(?:(?:v[ýy]dej|objem)\s+)?(?<![$OCR_CHAR_CLASS])(\d+(?:[.,\s]+\d+)*)\s*(?:litr[ůúuoi]?|litre|litřo|litřr|litf[ůúu]?|litya|itrd|[lL])(?![a-zA-ZěščřžýáíéůúĚŠČŘŽÝÁÍÉŮÚ/])|(?:v[ýy]dej|objem)\s+(?<![$OCR_CHAR_CLASS])(\d+(?:[.,\s]+\d+)*)\s*e(?![a-zA-ZěščřžýáíéůúĚŠČŘŽÝÁÍÉŮÚ/])|(?<![$OCR_CHAR_CLASS])(\d+(?:[.,\s]+\d+)*)\s+(?:v[ýy]dej|objem)(?![a-zA-ZěščřžýáíéůúĚŠČŘŽÝÁÍÉŮÚ])""",
             RegexOption.IGNORE_CASE
         )
 
@@ -104,15 +123,15 @@ class PumpOcrParser {
 
         // Case-sensitive numeric token regexes (only labels/units use inline (?i:...))
         private val OCR_PRICE_PER_LITER_REGEX = Regex(
-            """(?:(?i:cena)\s+)?(?<![$OCR_CHAR_CLASS])($OCR_TOKEN)\s*(?:(?:(?i:K)[čcČCeëE]|(?i:CZK))\s*(?:[/|\\1Il]\s*(?:(?i:litr)[ůúu]?|[lLe1I])|(?i:litr)[ůúu]?|[lL])|(?i:K)[I1](?i:L))(?![a-zA-ZěščřžýáíéůúĚŠČŘŽÝÁÍÉŮÚ])"""
+            """(?:(?i:cena)\s+)?(?<![$OCR_CHAR_CLASS])($OCR_TOKEN)\s*(?:(?:(?i:K)[čcČCeëE]|(?i:CZK))\s*[/|\\]\s*(?:(?i:litr)[ůúu]?|[lLe1I])|(?:(?:(?i:K)[čcČCeëE]|(?i:CZK))\s*(?:[1Il]\s*(?:(?i:litr)[ůúu]?|[lLe1I])|(?i:litr)[ůúu]?|[lL])|(?i:K)[I1](?i:L))(?![a-zA-ZěščřžýáíéůúĚŠČŘŽÝÁÍÉŮÚ]))"""
         )
 
         private val OCR_TOTAL_PRICE_REGEX = Regex(
-            """(?:(?i:celkem|cena)\s+)?(?<![$OCR_CHAR_CLASS])($OCR_TOKEN)\s*(?:(?i:K)[čcČC][Hh]|(?i:K)[čcČCeëEo]|(?i:CZK)|(?i:K))(?![a-zA-ZěščřžýáíéůúĚŠČŘŽÝÁÍÉŮÚ/\\])"""
+            """(?:(?i:celkem|cena)\s+)?(?<![$OCR_CHAR_CLASS])($OCR_TOKEN)\s*(?:(?i:celkem)\s+)?(?:(?i:K)[čcČC][Hh]|(?i:K)[čcČCeëEo]|(?i:CZK)|(?i:K))(?![a-zA-ZěščřžýáíéůúĚŠČŘŽÝÁÍÉŮÚ/\\])"""
         )
 
         private val OCR_LITERS_REGEX = Regex(
-            """(?:(?:(?i:v)[ýyÝY](?i:dej)|(?i:objem))\s+)?(?<![$OCR_CHAR_CLASS])($OCR_TOKEN)\s*(?:(?i:litr)[ůúuoi]?|(?i:litre)|(?i:lit)[řrŘR][oO]|(?i:litya)|(?i:itrd)|[lL])(?![a-zA-ZěščřžýáíéůúĚŠČŘŽÝÁÍÉŮÚ/])|(?:(?i:v)[ýyÝY](?i:dej)|(?i:objem))\s+(?<![$OCR_CHAR_CLASS])($OCR_TOKEN)\s*[eE](?![a-zA-ZěščřžýáíéůúĚŠČŘŽÝÁÍÉŮÚ/])"""
+            """(?:(?:(?i:v)[ýyÝY](?i:dej)|(?i:objem))\s+)?(?<![$OCR_CHAR_CLASS])($OCR_TOKEN)\s*(?:(?i:litr)[ůúuoi]?|(?i:litre)|(?i:lit)[řrŘR][oOrR]|(?i:litf)[ůúu]?|(?i:litya)|(?i:itrd)|[lL])(?![a-zA-ZěščřžýáíéůúĚŠČŘŽÝÁÍÉŮÚ/])|(?:(?i:v)[ýyÝY](?i:dej)|(?i:objem))\s+(?<![$OCR_CHAR_CLASS])($OCR_TOKEN)\s*[eE](?![a-zA-ZěščřžýáíéůúĚŠČŘŽÝÁÍÉŮÚ/])|(?<![$OCR_CHAR_CLASS])($OCR_TOKEN)\s+(?:(?i:v)[ýyÝY](?i:dej)|(?i:objem))(?![a-zA-ZěščřžýáíéůúĚŠČŘŽÝÁÍÉŮÚ])"""
         )
 
         private val OCR_PREFIX_CURRENCY_NUMBER_REGEX = Regex(
@@ -152,8 +171,16 @@ class PumpOcrParser {
         val prioritySum: Int
     )
 
-    fun parse(rawText: String): OcrFuelResult {
-        if (rawText.isBlank()) return OcrFuelResult()
+    fun parse(rawText: String): OcrFuelResult =
+        parseWithConfidence(rawText).result
+
+    fun parseWithConfidence(rawText: String): OcrParseOutcome {
+        if (rawText.isBlank()) {
+            return OcrParseOutcome(
+                result = OcrFuelResult(),
+                confidence = OcrParseConfidence.PARTIAL_OR_UNVERIFIED
+            )
+        }
 
         val cleanedLines = filterNoiseLines(rawText.lines())
 
@@ -300,7 +327,7 @@ class PumpOcrParser {
             }
 
             workingLine = extractAndMask(LITERS_REGEX, workingLine) { match ->
-                val number = match.groupValues[1].ifEmpty { match.groupValues[2] }
+                val number = match.groupValues[1].ifEmpty { match.groupValues[2] }.ifEmpty { match.groupValues[3] }
                 if (number.isNotEmpty()) {
                     matchedExplicitOnLine = true
                     rawLitersCandidates.add(
@@ -346,7 +373,7 @@ class PumpOcrParser {
             }
 
             extractAndMask(OCR_LITERS_REGEX, workingLine) { match ->
-                val token = match.groupValues[1].ifEmpty { match.groupValues[2] }
+                val token = match.groupValues[1].ifEmpty { match.groupValues[2] }.ifEmpty { match.groupValues[3] }
                 if (token.isNotEmpty()) {
                     val variants = expandSevenSegmentVariants(token, allowLeadingZeroDrop = true)
                     if (variants.isNotEmpty()) {
@@ -408,6 +435,10 @@ class PumpOcrParser {
         )
     }
 
+    fun isHighConfidenceComplete(outcome: OcrParseOutcome): Boolean =
+        outcome.confidence == OcrParseConfidence.VERIFIED_THREE_FIELDS &&
+            isHighConfidenceComplete(outcome.result)
+
     fun isHighConfidenceComplete(result: OcrFuelResult): Boolean {
         val liters = result.liters ?: return false
         val total = result.totalPrice ?: return false
@@ -415,9 +446,9 @@ class PumpOcrParser {
         if (liters !in LITERS_RANGE || total !in TOTAL_PRICE_RANGE || unit !in UNIT_PRICE_RANGE) {
             return false
         }
-        val expectedTotal = liters * unit
-        val relError = abs(expectedTotal - total) / maxOf(total, 1.0)
-        return relError <= STRICT_RELATIVE_ERROR
+        val absError = abs(liters * unit - total)
+        val relError = absError / maxOf(total, 1.0)
+        return absError <= EARLY_EXIT_ABSOLUTE_ERROR && relError <= EARLY_EXIT_RELATIVE_ERROR
     }
 
     private fun expandCandidates(
@@ -546,15 +577,26 @@ class PumpOcrParser {
             var line = rawLine.trim()
             if (line.isEmpty()) continue
 
-            if (skipNext5L && line.matches(Regex("""^[25]\s*[lL]$""", RegexOption.IGNORE_CASE))) {
-                skipNext5L = false
-                continue
+            if (skipNext5L) {
+                if (LEADING_MMQ_VOLUME_REGEX.containsMatchIn(line)) {
+                    line = line.replaceFirst(LEADING_MMQ_VOLUME_REGEX, "").trim()
+                    skipNext5L = false
+                    if (line.isEmpty()) continue
+                } else {
+                    skipNext5L = false
+                }
             }
-            skipNext5L = false
 
             if (MMQ_HEADER_REGEX.containsMatchIn(line)) {
-                skipNext5L = true
-                continue
+                val hasInlineVolume = MMQ_HAS_INLINE_VOLUME_REGEX.containsMatchIn(
+                    MMQ_INLINE_REGEX.find(line)?.value.orEmpty()
+                )
+                val stripped = line.replace(MMQ_INLINE_REGEX, "").trim()
+                if (stripped.isEmpty()) {
+                    skipNext5L = !hasInlineVolume
+                    continue
+                }
+                line = stripped
             }
 
             for (noise in NOISE_PATTERNS) {
@@ -699,7 +741,7 @@ class PumpOcrParser {
         allLiters: List<NumericCandidate>,
         allTotals: List<NumericCandidate>,
         allUnitPrices: List<NumericCandidate>
-    ): OcrFuelResult {
+    ): OcrParseOutcome {
         if (allLiters.isNotEmpty() && allTotals.isNotEmpty() && allUnitPrices.isNotEmpty()) {
             var bestLiters: Double? = null
             var bestTotal: Double? = null
@@ -752,10 +794,13 @@ class PumpOcrParser {
             }
 
             if (bestLiters != null && bestTotal != null && bestUnit != null) {
-                return OcrFuelResult(
-                    liters = bestLiters,
-                    totalPrice = bestTotal,
-                    pricePerLiter = bestUnit
+                return OcrParseOutcome(
+                    result = OcrFuelResult(
+                        liters = bestLiters,
+                        totalPrice = bestTotal,
+                        pricePerLiter = bestUnit
+                    ),
+                    confidence = OcrParseConfidence.VERIFIED_THREE_FIELDS
                 )
             }
         }
@@ -763,20 +808,26 @@ class PumpOcrParser {
         if (explicitLiters.isNotEmpty() && explicitUnitPrices.isNotEmpty() && explicitTotals.isEmpty()) {
             val l = bestCandidate(explicitLiters)!!
             val u = bestCandidate(explicitUnitPrices, preferTypicalUnit = true)!!
-            return OcrFuelResult(
-                liters = l.value,
-                totalPrice = roundToTwoDecimals(l.value * u.value),
-                pricePerLiter = u.value
+            return OcrParseOutcome(
+                result = OcrFuelResult(
+                    liters = l.value,
+                    totalPrice = roundToTwoDecimals(l.value * u.value),
+                    pricePerLiter = u.value
+                ),
+                confidence = OcrParseConfidence.DERIVED_TWO_FIELDS
             )
         }
 
         if (explicitTotals.isNotEmpty() && explicitUnitPrices.isNotEmpty() && explicitLiters.isEmpty()) {
             val t = bestCandidate(explicitTotals)!!
             val u = bestCandidate(explicitUnitPrices, preferTypicalUnit = true)!!
-            return OcrFuelResult(
-                liters = roundToTwoDecimals(t.value / u.value),
-                totalPrice = t.value,
-                pricePerLiter = u.value
+            return OcrParseOutcome(
+                result = OcrFuelResult(
+                    liters = roundToTwoDecimals(t.value / u.value),
+                    totalPrice = t.value,
+                    pricePerLiter = u.value
+                ),
+                confidence = OcrParseConfidence.DERIVED_TWO_FIELDS
             )
         }
 
@@ -813,18 +864,24 @@ class PumpOcrParser {
             }
 
             if (bestPairLiters != null && bestPairTotal != null && bestPairUnit != null) {
-                return OcrFuelResult(
-                    liters = bestPairLiters,
-                    totalPrice = bestPairTotal,
-                    pricePerLiter = bestPairUnit
+                return OcrParseOutcome(
+                    result = OcrFuelResult(
+                        liters = bestPairLiters,
+                        totalPrice = bestPairTotal,
+                        pricePerLiter = bestPairUnit
+                    ),
+                    confidence = OcrParseConfidence.DERIVED_TWO_FIELDS
                 )
             }
         }
 
-        return OcrFuelResult(
-            liters = bestCandidate(explicitLiters)?.value,
-            totalPrice = bestCandidate(explicitTotals)?.value,
-            pricePerLiter = bestCandidate(explicitUnitPrices, preferTypicalUnit = true)?.value
+        return OcrParseOutcome(
+            result = OcrFuelResult(
+                liters = bestCandidate(explicitLiters)?.value,
+                totalPrice = bestCandidate(explicitTotals)?.value,
+                pricePerLiter = bestCandidate(explicitUnitPrices, preferTypicalUnit = true)?.value
+            ),
+            confidence = OcrParseConfidence.PARTIAL_OR_UNVERIFIED
         )
     }
 

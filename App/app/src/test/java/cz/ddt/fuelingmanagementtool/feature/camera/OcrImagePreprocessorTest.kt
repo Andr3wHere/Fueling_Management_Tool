@@ -173,30 +173,39 @@ class OcrImagePreprocessorTest {
     }
 
     @Test
-    fun `selectBestPass ranks high confidence, field count, and math consistency`() {
+    fun `selectBestPass ranks verified over derived, tighter math error, and plausible refueling`() {
         val parser = PumpOcrParser()
 
-        val empty = OcrProcessingDiagnostics("empty", OcrFuelResult(), OcrPreprocessPass.STANDARD)
+        val empty = OcrProcessingDiagnostics(
+            "empty",
+            OcrFuelResult(),
+            OcrPreprocessPass.STANDARD,
+            OcrParseConfidence.PARTIAL_OR_UNVERIFIED
+        )
         val partial = OcrProcessingDiagnostics(
             "partial",
             OcrFuelResult(liters = 45.27, totalPrice = 2136.7, pricePerLiter = null),
-            OcrPreprocessPass.SEGMENTED_DARK
+            OcrPreprocessPass.SEGMENTED_DARK,
+            OcrParseConfidence.PARTIAL_OR_UNVERIFIED
         )
-        val inconsistentComplete = OcrProcessingDiagnostics(
-            "inconsistent",
-            OcrFuelResult(liters = 50.13, totalPrice = 1800.9, pricePerLiter = 55.0),
-            OcrPreprocessPass.STANDARD
+        val derived = OcrProcessingDiagnostics(
+            "derived",
+            OcrFuelResult(liters = 40.9, totalPrice = 2000.01, pricePerLiter = 48.9),
+            OcrPreprocessPass.STANDARD,
+            OcrParseConfidence.DERIVED_TWO_FIELDS
         )
-        val highConfComplete = OcrProcessingDiagnostics(
-            "highConf",
-            OcrFuelResult(liters = 45.27, totalPrice = 2136.7, pricePerLiter = 47.20),
-            OcrPreprocessPass.RAW
+        val verified = OcrProcessingDiagnostics(
+            "verified",
+            OcrFuelResult(liters = 40.9, totalPrice = 2000.0, pricePerLiter = 48.9),
+            OcrPreprocessPass.RAW,
+            OcrParseConfidence.VERIFIED_THREE_FIELDS
         )
 
+        // v1_006 scenario: VERIFIED_THREE_FIELDS beats DERIVED_TWO_FIELDS
         assertEquals(
             OcrPreprocessPass.RAW,
             FuelStandImageProcessor.selectBestPass(
-                listOf(empty, partial, inconsistentComplete, highConfComplete),
+                listOf(empty, partial, derived, verified),
                 parser
             ).selectedPass
         )
@@ -205,21 +214,45 @@ class OcrImagePreprocessorTest {
             FuelStandImageProcessor.selectBestPass(listOf(empty, partial), parser).selectedPass
         )
 
-        val looserConsistent = OcrProcessingDiagnostics(
+        // v1_017 scenario: tighter VERIFIED_THREE_FIELDS beats 1-digit misread
+        val looserVerified = OcrProcessingDiagnostics(
             "loose",
-            OcrFuelResult(liters = 10.0, totalPrice = 415.0, pricePerLiter = 40.0), // 3.6% error
-            OcrPreprocessPass.STANDARD
+            OcrFuelResult(liters = 215.59, totalPrice = 9900.0, pricePerLiter = 45.9),
+            OcrPreprocessPass.STANDARD,
+            OcrParseConfidence.VERIFIED_THREE_FIELDS
         )
-        val tighterConsistent = OcrProcessingDiagnostics(
+        val tighterVerified = OcrProcessingDiagnostics(
             "tight",
-            OcrFuelResult(liters = 10.0, totalPrice = 410.0, pricePerLiter = 40.0), // 2.4% error
-            OcrPreprocessPass.SEGMENTED_DARK
+            OcrFuelResult(liters = 215.69, totalPrice = 9900.0, pricePerLiter = 45.9),
+            OcrPreprocessPass.RAW,
+            OcrParseConfidence.VERIFIED_THREE_FIELDS
         )
-        assertTrue(abs(10.0 * 40.0 - 410.0) / 410.0 < 0.05)
+        assertTrue(abs(215.69 * 45.9 - 9900.0) <= 0.5)
         assertEquals(
-            OcrPreprocessPass.SEGMENTED_DARK,
+            OcrPreprocessPass.RAW,
             FuelStandImageProcessor.selectBestPass(
-                listOf(inconsistentComplete, looserConsistent, tighterConsistent),
+                listOf(looserVerified, tighterVerified),
+                parser
+            ).selectedPass
+        )
+
+        // v1_003 scenario: plausible DERIVED_TWO_FIELDS beats implausible <2L derivation
+        val implausibleDerived = OcrProcessingDiagnostics(
+            "implausible",
+            OcrFuelResult(liters = 0.56, totalPrice = 23.6, pricePerLiter = 42.0),
+            OcrPreprocessPass.STANDARD,
+            OcrParseConfidence.DERIVED_TWO_FIELDS
+        )
+        val plausibleDerived = OcrProcessingDiagnostics(
+            "plausible",
+            OcrFuelResult(liters = 45.27, totalPrice = 2127.69, pricePerLiter = 47.0),
+            OcrPreprocessPass.RAW,
+            OcrParseConfidence.DERIVED_TWO_FIELDS
+        )
+        assertEquals(
+            OcrPreprocessPass.RAW,
+            FuelStandImageProcessor.selectBestPass(
+                listOf(implausibleDerived, plausibleDerived),
                 parser
             ).selectedPass
         )
