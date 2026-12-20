@@ -402,4 +402,18 @@ class PumpOcrParserTest {
         assertEquals(OcrParseConfidence.VERIFIED_THREE_FIELDS, verified.confidence)
         assertTrue(parser.isHighConfidenceComplete(verified))
     }
+
+    @Test
+    fun `parseWithConfidence keeps unitless triplet as fallback candidate without allowing early exit`() {
+        val allUnitless = parser.parseWithConfidence("20,00\n40,00\n800,00")
+        assertEquals(20.0, allUnitless.result.liters!!, 0.001)
+        assertEquals(800.0, allUnitless.result.totalPrice!!, 0.001)
+        assertEquals(40.0, allUnitless.result.pricePerLiter!!, 0.001)
+        assertEquals(OcrParseConfidence.VERIFIED_UNITLESS_FALLBACK, allUnitless.confidence)
+        assertFalse(parser.isHighConfidenceComplete(allUnitless))
+
+        val partialUnitless = parser.parseWithConfidence("3\n19435\n4573\nWayne\nKe y250 CENA ZA\nCELKEM Kč\nVÝDEJ")
+        assertEquals(OcrParseConfidence.VERIFIED_UNITLESS_FALLBACK, partialUnitless.confidence)
+        assertFalse(parser.isHighConfidenceComplete(partialUnitless))
+    }
 }

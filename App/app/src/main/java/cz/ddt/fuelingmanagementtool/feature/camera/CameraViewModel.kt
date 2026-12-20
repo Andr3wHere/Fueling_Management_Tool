@@ -42,8 +42,10 @@ class CameraViewModel @Inject constructor(
         previewViewSize: IntSize,
         onResult: (OcrFuelResult) -> Unit
     ) {
+        val closeImage = { imageProxy.close() }
         launchImageProcessing(
-            onCancel = { imageProxy.close() },
+            onPreStartCancel = closeImage,
+            onCancel = closeImage,
             onResult = onResult
         ) {
             fuelStandImageProcessor.processImage(
@@ -66,8 +68,9 @@ class CameraViewModel @Inject constructor(
             }
         }
         launchImageProcessing(
-            onCancel = recycleBitmap,
-            onErrorCleanup = recycleBitmap,
+            onPreStartCancel = recycleBitmap,
+            onCancel = {},
+            onErrorCleanup = {},
             onResult = onResult
         ) {
             fuelStandImageProcessor.processPreviewBitmap(
@@ -79,17 +82,20 @@ class CameraViewModel @Inject constructor(
     }
 
     private fun launchImageProcessing(
-        onCancel: () -> Unit,
+        onPreStartCancel: () -> Unit = {},
+        onCancel: () -> Unit = {},
         onErrorCleanup: () -> Unit = {},
         onResult: (OcrFuelResult) -> Unit,
         block: suspend () -> OcrFuelResult
     ) {
         if (!viewModelScope.isActive) {
-            onCancel()
+            onPreStartCancel()
             return
         }
 
-        viewModelScope.launch {
+        var started = false
+        val job = viewModelScope.launch {
+            started = true
             try {
                 val result = block()
                 _isProcessing.value = false
@@ -102,6 +108,11 @@ class CameraViewModel @Inject constructor(
                 _isProcessing.value = false
                 _errorMessage.value =
                     "Chyba zpracování snímku: ${e.localizedMessage ?: "Neznámá chyba"}"
+            }
+        }
+        job.invokeOnCompletion { cause ->
+            if (cause != null && !started) {
+                onPreStartCancel()
             }
         }
     }

@@ -256,5 +256,28 @@ class OcrImagePreprocessorTest {
                 parser
             ).selectedPass
         )
+
+        // Unitless fallback ranks below grounded VERIFIED_THREE_FIELDS even with 0.0 math error,
+        // and above DERIVED_TWO_FIELDS / PARTIAL_OR_UNVERIFIED
+        val unitlessFallback = OcrProcessingDiagnostics(
+            "unitless",
+            OcrFuelResult(liters = 20.0, totalPrice = 800.0, pricePerLiter = 40.0),
+            OcrPreprocessPass.STANDARD,
+            OcrParseConfidence.VERIFIED_UNITLESS_FALLBACK
+        )
+        assertEquals(
+            OcrPreprocessPass.RAW,
+            FuelStandImageProcessor.selectBestPass(
+                listOf(unitlessFallback, verified),
+                parser
+            ).selectedPass
+        )
+        assertEquals(
+            OcrPreprocessPass.STANDARD,
+            FuelStandImageProcessor.selectBestPass(
+                listOf(partial, derived, unitlessFallback),
+                parser
+            ).selectedPass
+        )
     }
 }

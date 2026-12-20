@@ -117,6 +117,7 @@ class FuelStandImageProcessor(
 
     suspend fun processBitmapWithDiagnostics(bitmap: Bitmap): OcrProcessingDiagnostics {
         var normalizedBitmap: Bitmap? = null
+        var rawBitmapHandedOff = false
         try {
             normalizedBitmap = withContext(Dispatchers.Default) {
                 imagePreprocessor.normalizeSize(bitmap)
@@ -149,20 +150,22 @@ class FuelStandImageProcessor(
             }
 
             // Pass 3 (safety fallback): raw unenhanced crop for zero regression
+            rawBitmapHandedOff = true
             val rawPass = recognizeAndParse(
                 pass = OcrPreprocessPass.RAW,
-                passBitmap = bitmap
+                passBitmap = bitmap,
+                onBitmapReleased = { recycleSafely(bitmap) }
             )
             candidates.add(rawPass)
 
             val best = selectBestPass(candidates, pumpOcrParser)
             return logSelectedPass(best)
         } finally {
-            if (normalizedBitmap != null && normalizedBitmap !== bitmap && !normalizedBitmap.isRecycled) {
-                normalizedBitmap.recycle()
+            if (normalizedBitmap != null && normalizedBitmap !== bitmap) {
+                recycleSafely(normalizedBitmap)
             }
-            if (!bitmap.isRecycled) {
-                bitmap.recycle()
+            if (!rawBitmapHandedOff) {
+                recycleSafely(bitmap)
             }
         }
     }
@@ -175,20 +178,35 @@ class FuelStandImageProcessor(
         val passBitmap = withContext(Dispatchers.Default) {
             preprocess(sourceBitmap)
         }
+        val releasePassBitmap = {
+            if (passBitmap !== sourceBitmap) {
+                recycleSafely(passBitmap)
+            }
+        }
+        var handedOffToRecognizer = false
         return try {
-            recognizeAndParse(pass = pass, passBitmap = passBitmap)
+            handedOffToRecognizer = true
+            recognizeAndParse(
+                pass = pass,
+                passBitmap = passBitmap,
+                onBitmapReleased = releasePassBitmap
+            )
         } finally {
-            if (passBitmap !== sourceBitmap && !passBitmap.isRecycled) {
-                passBitmap.recycle()
+            if (!handedOffToRecognizer) {
+                releasePassBitmap()
             }
         }
     }
 
     private suspend fun recognizeAndParse(
         pass: OcrPreprocessPass,
-        passBitmap: Bitmap
+        passBitmap: Bitmap,
+        onBitmapReleased: () -> Unit = {}
     ): OcrProcessingDiagnostics {
-        val rawText = textRecognizer.recognizeFromBitmap(passBitmap)
+        val rawText = textRecognizer.recognizeFromBitmap(
+            bitmap = passBitmap,
+            onBitmapReleased = onBitmapReleased
+        )
         val outcome = withContext(Dispatchers.Default) {
             pumpOcrParser.parseWithConfidence(rawText)
         }
@@ -198,6 +216,12 @@ class FuelStandImageProcessor(
             selectedPass = pass,
             confidence = outcome.confidence
         )
+    }
+
+    private fun recycleSafely(bitmap: Bitmap) {
+        if (!bitmap.isRecycled) {
+            bitmap.recycle()
+        }
     }
 
     private fun logSelectedPass(diagnostics: OcrProcessingDiagnostics): OcrProcessingDiagnostics {
@@ -248,7 +272,8 @@ class FuelStandImageProcessor(
             if (candidateRank != currentRank) return candidateRank > currentRank
 
             return when (candidate.confidence) {
-                OcrParseConfidence.VERIFIED_THREE_FIELDS -> {
+                OcrParseConfidence.VERIFIED_THREE_FIELDS,
+                OcrParseConfidence.VERIFIED_UNITLESS_FALLBACK -> {
                     val candidateError = relativeMathError(candidate.result)
                     val currentError = relativeMathError(current.result)
                     candidateError < currentError - 1e-9
@@ -271,7 +296,8 @@ class FuelStandImageProcessor(
         }
 
         private fun confidenceRank(confidence: OcrParseConfidence): Int = when (confidence) {
-            OcrParseConfidence.VERIFIED_THREE_FIELDS -> 2
+            OcrParseConfidence.VERIFIED_THREE_FIELDS -> 3
+            OcrParseConfidence.VERIFIED_UNITLESS_FALLBACK -> 2
             OcrParseConfidence.DERIVED_TWO_FIELDS -> 1
             OcrParseConfidence.PARTIAL_OR_UNVERIFIED -> 0
         }

@@ -10,6 +10,7 @@ data class OcrFuelResult(
 
 enum class OcrParseConfidence {
     VERIFIED_THREE_FIELDS,
+    VERIFIED_UNITLESS_FALLBACK,
     DERIVED_TWO_FIELDS,
     PARTIAL_OR_UNVERIFIED
 }
@@ -746,6 +747,7 @@ class PumpOcrParser {
             var bestLiters: Double? = null
             var bestTotal: Double? = null
             var bestUnit: Double? = null
+            var bestUsesUnitless = false
             var bestScore: TripletScore? = null
 
             for (l in allLiters) {
@@ -788,6 +790,7 @@ class PumpOcrParser {
                             bestLiters = l.value
                             bestTotal = t.value
                             bestUnit = u.value
+                            bestUsesUnitless = hasUnitless
                         }
                     }
                 }
@@ -800,7 +803,11 @@ class PumpOcrParser {
                         totalPrice = bestTotal,
                         pricePerLiter = bestUnit
                     ),
-                    confidence = OcrParseConfidence.VERIFIED_THREE_FIELDS
+                    confidence = if (bestUsesUnitless) {
+                        OcrParseConfidence.VERIFIED_UNITLESS_FALLBACK
+                    } else {
+                        OcrParseConfidence.VERIFIED_THREE_FIELDS
+                    }
                 )
             }
         }
