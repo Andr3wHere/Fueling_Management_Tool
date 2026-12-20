@@ -2,6 +2,7 @@ package cz.ddt.fuelingmanagementtool.di
 
 import cz.ddt.fuelingmanagementtool.feature.camera.FuelStandImageProcessor
 import cz.ddt.fuelingmanagementtool.feature.camera.ImageCropper
+import cz.ddt.fuelingmanagementtool.feature.camera.OcrImagePreprocessor
 import cz.ddt.fuelingmanagementtool.feature.camera.OcrLayoutReconstructor
 import cz.ddt.fuelingmanagementtool.feature.camera.OcrTextRecognizer
 import cz.ddt.fuelingmanagementtool.feature.camera.PumpOcrParser
@@ -28,6 +29,10 @@ object OcrModule {
     fun provideOcrLayoutReconstructor(): OcrLayoutReconstructor = OcrLayoutReconstructor()
 
     @Provides
+    @Singleton
+    fun provideOcrImagePreprocessor(): OcrImagePreprocessor = OcrImagePreprocessor()
+
+    @Provides
     fun provideOcrTextRecognizer(
         layoutReconstructor: OcrLayoutReconstructor
     ): OcrTextRecognizer = OcrTextRecognizer(layoutReconstructor)
@@ -36,10 +41,12 @@ object OcrModule {
     fun provideFuelStandImageProcessor(
         imageCropper: ImageCropper,
         textRecognizer: OcrTextRecognizer,
-        pumpOcrParser: PumpOcrParser
+        pumpOcrParser: PumpOcrParser,
+        imagePreprocessor: OcrImagePreprocessor
     ): FuelStandImageProcessor = FuelStandImageProcessor(
         imageCropper = imageCropper,
         textRecognizer = textRecognizer,
-        pumpOcrParser = pumpOcrParser
+        pumpOcrParser = pumpOcrParser,
+        imagePreprocessor = imagePreprocessor
     )
 }

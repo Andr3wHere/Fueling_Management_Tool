@@ -7,13 +7,27 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 
 private const val TAG = "FuelStandImageProcessor"
+
+enum class OcrPreprocessPass(val id: String) {
+    STANDARD("STANDARD"),
+    SEGMENTED_DARK("SEGMENTED_DARK"),
+    RAW("RAW")
+}
+
+data class OcrProcessingDiagnostics(
+    val rawOcrText: String,
+    val result: OcrFuelResult,
+    val selectedPass: OcrPreprocessPass
+)
 
 class FuelStandImageProcessor(
     private val imageCropper: ImageCropper,
     private val textRecognizer: OcrTextRecognizer,
-    private val pumpOcrParser: PumpOcrParser
+    private val pumpOcrParser: PumpOcrParser,
+    private val imagePreprocessor: OcrImagePreprocessor = OcrImagePreprocessor()
 ) {
     suspend fun processImage(
         imageProxy: ImageProxy,
@@ -97,21 +111,160 @@ class FuelStandImageProcessor(
         )
     }
 
-    suspend fun processBitmap(bitmap: Bitmap): OcrFuelResult {
-        val rawText = try {
-            textRecognizer.recognizeFromBitmap(bitmap)
+    suspend fun processBitmap(bitmap: Bitmap): OcrFuelResult =
+        processBitmapWithDiagnostics(bitmap).result
+
+    suspend fun processBitmapWithDiagnostics(bitmap: Bitmap): OcrProcessingDiagnostics {
+        var normalizedBitmap: Bitmap? = null
+        try {
+            normalizedBitmap = withContext(Dispatchers.Default) {
+                imagePreprocessor.normalizeSize(bitmap)
+            }
+
+            val candidates = mutableListOf<OcrProcessingDiagnostics>()
+
+            // Pass 1 (fast path): standard LCD / glare enhancement
+            val standardPass = runPreprocessedPass(
+                pass = OcrPreprocessPass.STANDARD,
+                sourceBitmap = normalizedBitmap
+            ) { src ->
+                imagePreprocessor.enhanceStandard(src)
+            }
+            candidates.add(standardPass)
+            if (pumpOcrParser.isHighConfidenceComplete(standardPass.result)) {
+                return logSelectedPass(standardPass)
+            }
+
+            // Pass 2 (fallback): dark-display / 7-segment & flip-digit enhancement
+            val darkPass = runPreprocessedPass(
+                pass = OcrPreprocessPass.SEGMENTED_DARK,
+                sourceBitmap = normalizedBitmap
+            ) { src ->
+                imagePreprocessor.enhanceSegmentedDarkDisplay(src)
+            }
+            candidates.add(darkPass)
+            if (pumpOcrParser.isHighConfidenceComplete(darkPass.result)) {
+                return logSelectedPass(darkPass)
+            }
+
+            // Pass 3 (safety fallback): raw unenhanced crop for zero regression
+            val rawPass = recognizeAndParse(
+                pass = OcrPreprocessPass.RAW,
+                passBitmap = bitmap
+            )
+            candidates.add(rawPass)
+
+            val best = selectBestPass(candidates, pumpOcrParser)
+            return logSelectedPass(best)
         } finally {
+            if (normalizedBitmap != null && normalizedBitmap !== bitmap && !normalizedBitmap.isRecycled) {
+                normalizedBitmap.recycle()
+            }
             if (!bitmap.isRecycled) {
                 bitmap.recycle()
             }
         }
-        Log.d(TAG, "Raw OCR text:\n$rawText")
-        return withContext(Dispatchers.Default) {
+    }
+
+    private suspend fun runPreprocessedPass(
+        pass: OcrPreprocessPass,
+        sourceBitmap: Bitmap,
+        preprocess: (Bitmap) -> Bitmap
+    ): OcrProcessingDiagnostics {
+        val passBitmap = withContext(Dispatchers.Default) {
+            preprocess(sourceBitmap)
+        }
+        return try {
+            recognizeAndParse(pass = pass, passBitmap = passBitmap)
+        } finally {
+            if (passBitmap !== sourceBitmap && !passBitmap.isRecycled) {
+                passBitmap.recycle()
+            }
+        }
+    }
+
+    private suspend fun recognizeAndParse(
+        pass: OcrPreprocessPass,
+        passBitmap: Bitmap
+    ): OcrProcessingDiagnostics {
+        val rawText = textRecognizer.recognizeFromBitmap(passBitmap)
+        val result = withContext(Dispatchers.Default) {
             pumpOcrParser.parse(rawText)
         }
+        return OcrProcessingDiagnostics(
+            rawOcrText = rawText,
+            result = result,
+            selectedPass = pass
+        )
+    }
+
+    private fun logSelectedPass(diagnostics: OcrProcessingDiagnostics): OcrProcessingDiagnostics {
+        Log.d(TAG, "Selected OCR pass: ${diagnostics.selectedPass.id}")
+        Log.d(TAG, "Raw OCR text:\n${diagnostics.rawOcrText}")
+        return diagnostics
     }
 
     fun close() {
         textRecognizer.close()
+    }
+
+    companion object {
+        private const val CONSISTENT_RELATIVE_ERROR = 0.05
+
+        internal fun selectBestPass(
+            candidates: List<OcrProcessingDiagnostics>,
+            parser: PumpOcrParser
+        ): OcrProcessingDiagnostics {
+            require(candidates.isNotEmpty()) { "candidates must not be empty" }
+
+            var best = candidates.first()
+            for (index in 1 until candidates.size) {
+                val candidate = candidates[index]
+                if (isBetterPass(candidate, best, parser)) {
+                    best = candidate
+                }
+            }
+            return best
+        }
+
+        private fun isBetterPass(
+            candidate: OcrProcessingDiagnostics,
+            current: OcrProcessingDiagnostics,
+            parser: PumpOcrParser
+        ): Boolean {
+            val candidateHighConf = parser.isHighConfidenceComplete(candidate.result)
+            val currentHighConf = parser.isHighConfidenceComplete(current.result)
+            if (candidateHighConf != currentHighConf) return candidateHighConf
+
+            val candidateFields = nonNullFieldCount(candidate.result)
+            val currentFields = nonNullFieldCount(current.result)
+            if (candidateFields != currentFields) return candidateFields > currentFields
+
+            if (candidateFields == 3) {
+                val candidateError = relativeMathError(candidate.result)
+                val currentError = relativeMathError(current.result)
+                val candidateConsistent = candidateError <= CONSISTENT_RELATIVE_ERROR
+                val currentConsistent = currentError <= CONSISTENT_RELATIVE_ERROR
+                if (candidateConsistent != currentConsistent) return candidateConsistent
+                if (candidateError < currentError - 1e-9) return true
+            }
+
+            return false
+        }
+
+        private fun nonNullFieldCount(result: OcrFuelResult): Int {
+            var count = 0
+            if (result.liters != null) count++
+            if (result.totalPrice != null) count++
+            if (result.pricePerLiter != null) count++
+            return count
+        }
+
+        private fun relativeMathError(result: OcrFuelResult): Double {
+            val liters = result.liters ?: return Double.MAX_VALUE
+            val total = result.totalPrice ?: return Double.MAX_VALUE
+            val unit = result.pricePerLiter ?: return Double.MAX_VALUE
+            return abs(liters * unit - total) / maxOf(total, 1.0)
+        }
     }
 }
