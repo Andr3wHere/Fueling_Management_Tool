@@ -62,8 +62,16 @@ class OcrDatasetV1BenchmarkTest {
         )
 
         val imageCropper = ImageCropper()
-        val textRecognizer = OcrTextRecognizer()
+        val imagePreprocessor = OcrImagePreprocessor()
+        val layoutReconstructor = OcrLayoutReconstructor()
+        val textRecognizer = OcrTextRecognizer(layoutReconstructor)
         val pumpOcrParser = PumpOcrParser()
+        val imageProcessor = FuelStandImageProcessor(
+            imageCropper = imageCropper,
+            textRecognizer = textRecognizer,
+            pumpOcrParser = pumpOcrParser,
+            imagePreprocessor = imagePreprocessor
+        )
         val evaluator = OcrBenchmarkEvaluator()
 
         val evaluationPairs = mutableListOf<Pair<OcrDatasetSample, OcrFuelResult>>()
@@ -107,15 +115,10 @@ class OcrDatasetV1BenchmarkTest {
                     }
 
                     val startMs = SystemClock.elapsedRealtime()
-                    val rawText = try {
-                        textRecognizer.recognizeFromBitmap(bitmapForOcr)
-                    } finally {
-                        if (!bitmapForOcr.isRecycled) {
-                            bitmapForOcr.recycle()
-                        }
-                    }
-                    val parsed = pumpOcrParser.parse(rawText)
+                    val diagnostics = imageProcessor.processBitmapWithDiagnostics(bitmapForOcr)
                     val durationMs = SystemClock.elapsedRealtime() - startMs
+                    val rawText = diagnostics.rawOcrText
+                    val parsed = diagnostics.result
 
                     val evaluation = evaluator.evaluateSample(
                         sampleId = sample.id,
@@ -133,10 +136,11 @@ class OcrDatasetV1BenchmarkTest {
                         TAG,
                         String.format(
                             Locale.ROOT,
-                            "[%s] %-12s %-17s (%dms) | expected=(L=%s, T=%s, U=%s) | actual=(L=%s, T=%s, U=%s)",
+                            "[%s] %-12s %-17s [%-14s] (%dms) | expected=(L=%s, T=%s, U=%s) | actual=(L=%s, T=%s, U=%s)",
                             sample.id,
                             sample.pumpBrand,
                             evaluation.verdict.displayNameCz,
+                            diagnostics.selectedPass.id,
                             durationMs,
                             sample.expected.liters,
                             sample.expected.totalPrice,
@@ -163,13 +167,14 @@ class OcrDatasetV1BenchmarkTest {
                             rawOcrText = rawText,
                             evaluation = evaluation,
                             errorCategory = initialErrorCategory,
+                            selectedPass = diagnostics.selectedPass,
                             durationMs = durationMs
                         )
                     )
                 }
             }
         } finally {
-            textRecognizer.close()
+            imageProcessor.close()
         }
 
         val summary = evaluator.evaluateDataset(evaluationPairs)
@@ -276,6 +281,7 @@ class OcrDatasetV1BenchmarkTest {
         rawOcrText: String,
         evaluation: SampleEvaluation,
         errorCategory: OcrErrorCategory,
+        selectedPass: OcrPreprocessPass,
         durationMs: Long
     ): JSONObject {
         val expectedObj = JSONObject().apply {
@@ -303,6 +309,7 @@ class OcrDatasetV1BenchmarkTest {
             put("verdict", evaluation.verdict.name)
             put("verdictCz", evaluation.verdict.displayNameCz)
             put("errorCategory", errorCategory.name)
+            put("selectedPass", selectedPass.id)
             put("durationMs", durationMs)
         }
     }
